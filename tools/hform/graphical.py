@@ -47,7 +47,16 @@ $(A64_HF_GEN)/disc.o: '''+str(out)+'''/disc.c | $(A64_APPKIT_HDRS)
 window = tree/'Sources/Apps/HForm/c/hfwin.c'
 if hashlib.sha256(window.read_bytes()).hexdigest() != 'dfd7249b2acb83bed2614917b49a708a60cab97092e76ce9258b1b466d51655e':
     raise ValueError('Expected ARM32 c017dba3a hfwin.c')
-(out/'hfwin.c').write_text(window.read_text().replace('No discs found: BlockDevices has none.', 'No discs found. Connect a drive and click Rescan.'))
+# Keep action numbers stable. Pack Help into the removed Recovery slot
+# for layout, then move its hit rectangle back to the Help index.
+w=window.read_text().replace('No discs found: BlockDevices has none.', 'No discs found. Connect a drive and click Rescan.')
+w=w.replace('hfl_toolbar(w, tool_sep, HFW_TOOLS, HFW_HELP, tools);', """w[HFW_RECOVERY] = w[HFW_HELP];
+    hfl_toolbar(w, tool_sep, HFW_TOOLS-1, HFW_RECOVERY, tools);
+    tools[HFW_HELP] = tools[HFW_RECOVERY];
+    tools[HFW_RECOVERY] = (struct hfl_box){0};""")
+w=w.replace('const struct hfl_box *b = &tools[t];','if (t == HFW_RECOVERY) continue;\n        const struct hfl_box *b = &tools[t];')
+assert w.count('if (t == HFW_RECOVERY) continue;')==1
+(out/'hfwin.c').write_text(w)
 with (out/'overlay.mk').open('a') as mk:
     mk.write(f"""$(A64_HF_GEN)/hfwin.o: {out}/hfwin.c | $(A64_APPKIT_HDRS)
 	@mkdir -p $(dir $@)

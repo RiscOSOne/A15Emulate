@@ -29,8 +29,11 @@ Controls
 
 Desktop
   RISC OS 5.31 uses a 1920 x 1080 guest screen and a writable !Boot.
-  Open ROdirect for files from the RISC OS Direct disc.
-  Install a browser separately if needed.
+  Open Apps for the RISC OS Direct applications and Iris 1.40a.
+  For a supported USB device choose A15 in the connection prompt.
+  Windows must allow libusb to claim it. Devices held by a Windows
+  driver may be unavailable. Dismount in RISC OS before returning a
+  drive to Windows. Formatting with Utilities.!HForm erases the drive.
   Utilities.A15Jobs contains !Cores, RunC and RunBASIC.
   Networking uses EtherV7 with DHCP, IPv4 NAT and the Windows DNS
   settings. Raw Ethernet bridging is unavailable. LAN discovery,

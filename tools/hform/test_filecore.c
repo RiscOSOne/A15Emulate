@@ -35,6 +35,10 @@ static _kernel_oserror fail={1,"failed"};
 static unsigned legacy_record[16]={ [0]=9,[4]=1992294400 };
 static int writes,bad,short_io,boot,locked,capacity_change,offset;
 static unsigned char media[512];
+#ifdef REAL_LAYOUT
+static unsigned char *disk;
+static unsigned reads;
+#endif
 static _kernel_oserror *_swix(int swi,int mask,...)
 {
     va_list a;
@@ -94,6 +98,21 @@ static _kernel_oserror *_swix(int swi,int mask,...)
         *va_arg(a,unsigned *)=short_io;
         break;
     }
+#ifdef REAL_LAYOUT
+    case 0x40994: {
+        int op=va_arg(a,int);
+        unsigned *addr=va_arg(a,unsigned *);
+        void *buf=va_arg(a,void *);
+        unsigned n=va_arg(a,unsigned);
+        (void)va_arg(a,unsigned *);
+        assert(!va_arg(a,int));
+        assert(!addr[0] && !addr[2] && n<=16384 && addr[1]<=1992294400-n);
+        if(op==2){ writes++;memcpy(disk+addr[1],buf,n); }
+        else {assert(op==1);reads++;memcpy(buf,disk+addr[1],n);if(bad)((unsigned char*)buf)[n-1]^=1;}
+        *va_arg(a,unsigned *)=short_io;
+        break;
+    }
+#endif
     case 0x40982: result=1; break;
     default: abort();
     }
@@ -108,6 +127,7 @@ static void read_disc(struct hf_dev *d) {
 #include "fcformat.h"
 static unsigned char hf_scratch[65536];
 static unsigned hf_random(void){return 5;}
+#ifndef REAL_LAYOUT
 int fcf_shape(uint64_t n,struct fcf_shape *s){return n!=16777216 && n!=3891200;}
 int fcf_format(uint64_t n,const char *name,uint32_t id,int whole,fcf_io io,void *ctx,
     uint8_t *scratch,uint32_t size,struct fcf_shape *out,const char **why){
@@ -159,3 +179,42 @@ int main(void) {
     free(hf_devs[0]);
     puts("PASS ADFS 8 GiB, DiscOp64 beyond 4 GiB and absent drive");
 }
+
+#else
+#include "format.inc"
+#include <sys/mman.h>
+int main(void) {
+    (void)read_disc;
+    scan_legacy();
+    struct hf_dev *d=hf_devs[0];
+    struct legacy_disc *l=legacy_for(d);
+    l->scsi=l->drive=0;
+    static struct format_session f;
+    f.l=l;
+    unsigned char *ref=NULL;
+    for(int pass=0; pass<2; pass++) {
+        d->lbas=3891200;
+        disk=mmap(NULL,1992294400,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANON,-1,0);
+        assert(disk!=MAP_FAILED);
+        reads=writes=0;
+        const char *why=NULL;
+        assert(!fcf_format(d->lbas,"Test",5,1,pass?format_io:verified_io,&f,
+                           hf_scratch,65536,NULL,&why));
+        assert(!flush_maps(&f));
+        printf("2GB layout batch=%d writes=%d reads=%u\n",pass,writes,reads);
+        if(!pass) ref=disk;
+        else {
+            assert(writes<100 && reads==writes+1);
+            for(size_t i=0;i<1992294400;i+=4096)
+                assert(!memcmp(ref+i,disk+i,4096));
+            munmap(ref,1992294400);
+        }
+    }
+    bad=1;
+    assert(!format_io(&f,8192,hf_scratch,512,1));
+    assert(flush_maps(&f));
+    munmap(disk,1992294400);
+    free(d);
+    puts("PASS full disc bytes and final-sector corruption refusal");
+}
+#endif

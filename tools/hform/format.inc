@@ -6,7 +6,12 @@
 struct format_session {
     struct legacy_disc *l;
     unsigned rec[16];
-    unsigned char compare[4096];
+    unsigned char compare[16384];
+    struct map_run {
+        uint64_t start;
+        unsigned used;
+        unsigned char data[16384];
+    } run[2];
     char error[144];
 };
 
@@ -39,7 +44,7 @@ static int native_sector(struct format_session *f, uint64_t offset, void *p,
     return -1;
 }
 
-static int format_io(void *ctx,uint64_t at,void *buf,uint32_t bytes,int write)
+static int verified_io(void *ctx,uint64_t at,void *buf,uint32_t bytes,int write)
 {
     struct format_session *f=ctx;
     uint64_t limit=f->l->dev->lbas*512;
@@ -58,6 +63,45 @@ static int format_io(void *ctx,uint64_t at,void *buf,uint32_t bytes,int write)
         at+=n; p+=n; bytes-=n;
     }
     return 0;
+}
+
+// FileCore alternates one sector at a time between two consecutive maps.
+// Group only the SCSI map writes. Never defer a read or a boot/root write.
+static int flush_maps(struct format_session *f)
+{
+    for (unsigned i=0;i<2;i++) {
+        struct map_run *r=&f->run[i];
+        if (r->used && verified_io(f,r->start,r->data,r->used,1)) return -1;
+        r->used=0;
+    }
+    return 0;
+}
+
+static int format_io(void *ctx,uint64_t at,void *buf,uint32_t bytes,int write)
+{
+    struct format_session *f=ctx;
+    if (write && bytes==512 && f->l->scsi!=256 && at>=4096 &&
+        !(at&511) && at/512 < f->l->dev->lbas) {
+        struct map_run *dest=NULL;
+        for (unsigned i=0;i<2;i++) {
+            struct map_run *r=&f->run[i];
+            if (!r->used) { if (!dest) dest=r; continue; }
+            if (at>=r->start && at<r->start+r->used) { dest=NULL; break; }
+            if (at==r->start+r->used && r->used<sizeof r->data) dest=r;
+        }
+        if (!dest) {
+            if (flush_maps(f)) return -1;
+            dest=&f->run[0];
+        }
+        if (!dest->used) dest->start=at;
+        memcpy(dest->data+dest->used,buf,bytes);
+        dest->used+=bytes;
+        if (f->run[0].used==sizeof dest->data && f->run[1].used==sizeof dest->data)
+            return flush_maps(f);
+        return 0;
+    }
+    if (flush_maps(f)) return -1;
+    return verified_io(ctx,at,buf,bytes,write);
 }
 
 static int boot_conflict(struct legacy_disc *l)
@@ -145,6 +189,7 @@ const char *hf_native_format(struct hf_dev *d,const char *name)
     if (memcmp(l->identity,f.compare,1024)) return "Medium changed since scan. Nothing written.";
     int rc=fcf_format(d->lbas,name,(unsigned)hf_random()&65535,1,format_io,&f,
                        hf_scratch,65536,NULL,&why);
+    if (!rc && flush_maps(&f)) rc=-1;
     e=_swix(OS_CLI,_IN(0),cmd);
     if (rc) return f.error[0]?f.error:why?why:"FileCore layout failed.";
     if (e) return "Layout written and verified, but the final dismount failed.";
