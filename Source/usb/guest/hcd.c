@@ -13,7 +13,8 @@ struct Bus {
     U header[11],priv,*methods,pipeSize,root,devices[128],state,ctl,stats[4],intr,events,callbacks,revision;
     U spare[32],ops[11],pipes[6],registered,queued,running;
     Port ports[8];
-    Transfer *interrupt[32];
+    Transfer *volatile interrupt[32],*volatile bulk[32];
+    U cursor;
 };
 extern void *memory(U);
 extern void release(void*);
@@ -108,14 +109,27 @@ static void finish(Transfer*x,int n){
     x->status=n==-9?17:n==-7?15:n<0?13:0;
     debug(5,x,x->dma,x->actual);complete(x);debug(6,x,0,0);
 }
+// The ticker can run while a client submits or cancels a transfer.
+static U lock_irq(void){
+    U flags;
+    __asm__ volatile("mrs %0,cpsr\n\tcpsid i":"=r"(flags)::"memory");
+    return flags;
+}
+static void restore_irq(U flags){
+    if(!(flags&128))__asm__ volatile("cpsie i":::"memory");
+}
 static U start(Transfer*x){
     Bus*b=x->pipe->dev->bus;
     debug(2,x->type|(x->request<<8),x->value,x->len);
     debug(7,x->pipe->endpoint, *x->pipe->endpoint,x->pipe->dev->depth);
     // An asynchronous client may free its transfer on completion. Always
-    // return from submit before completing it on the next callback.
-    if(((*x->pipe->endpoint)[3]&3)==3 || !(x->flags&2)){
-        for(U i=0;i<32;i++)if(!b->interrupt[i]){b->interrupt[i]=x;return 1;}
+    // remove queued work before calling complete().
+    U kind=(*x->pipe->endpoint)[3]&3; debug(11,kind,x->flags,x);
+    if(kind==3 || !(x->flags&2)){
+        Transfer *volatile *slots=kind==2?b->bulk:b->interrupt;
+        U flags=lock_irq();
+        for(U i=0;i<32;i++)if(!slots[i]){slots[i]=x;restore_irq(flags);return 1;}
+        restore_irq(flags);
         finish(x,-1);
     }else finish(x,transfer(x));
     return 1;
@@ -123,10 +137,21 @@ static U start(Transfer*x){
 static U submit(Transfer*x){U rc=queue(x);return rc?rc:start(x);}
 static void abortx(Transfer*x){
     Bus*b=x->pipe->dev->bus;
+    U flags=lock_irq();
     for(U i=0;i<32;i++)if(b->interrupt[i]==x)b->interrupt[i]=0;
-    x->actual=0;x->status=6;complete(x);
+    for(U i=0;i<32;i++)if(b->bulk[i]==x)b->bulk[i]=0;
+    x->actual=0;x->status=6;restore_irq(flags);complete(x);
 }
 void schedule(Bus*b){
+    // SCSISoftUSB can wait inside a callback for the next BOT phase.
+    // OS_AddCallBack cannot run there. Complete at most one queued bulk
+    // transfer per ticker event, rotating across devices and directions.
+    for(U j=0;j<32;j++){
+        U i=(b->cursor+j)&31;
+        Transfer*x=b->bulk[i];if(!x)continue;
+        b->bulk[i]=0;b->cursor=(i+1)&31;
+        finish(x,transfer(x));break;
+    }
     if(!b->queued&&!b->running){b->queued=1;later(callback,b);}
 }
 void poll(Bus*b){

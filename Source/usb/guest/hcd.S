@@ -7,7 +7,7 @@ header:
 .word 0,0,0,0,0,0,flags-header
 flags: .word 1
 title: .asciz "A15USB"
-help: .asciz "A15USB\t\t0.10 (27 Dec 2026)"
+help: .asciz "A15USB\t\t0.11 (30 Dec 2026)"
 .align 2
 error: .word 0
 .asciz "A15USB: USB host or USBDriver API 80 unavailable"

@@ -109,7 +109,42 @@ def add_direct(root, source):
                             ignore=shutil.ignore_patterns('.DS_Store','._*'))
 
 
+def add_hform(root, source):
+    """Import a prepared ARM32 HForm kit only into a generated disc."""
+    pre = root/'!Choices/Boot/PreDesk'
+    app = root/'Utilities/!HForm'
+    if (root.name != 'HostFS-Default' or not pre.is_dir() or not (root/'!Boot').is_dir()
+            or any(p.is_symlink() for p in (root, root/'!Choices', pre.parent, pre, app.parent, app, source))
+            or any(p.is_symlink() for p in source.rglob('*'))):
+        raise ValueError('Expected generated disc and a link-free HForm kit')
+    checks = {
+        '!RunImage,ff8': '38648927434501b91ecd09989d712d148eda4c8450ee155bbe82102a96238bdc',
+        'Res,fae': 'b4fa2ed644ad027ba89a636384fd1a9c467d1450a7a15a3aa390e6af38fbe5c6',
+        'Modules/BlockDevices,ffa': '5de2e7be3deb3e584d04975be00d11f82352e3ef293d64f43fd8ff0912a6096f',
+        'Modules/BDSCSI,ffa': '0ecba1bbcab78e5b7f7ec304fe89fb147e2cc2afc9a879cd2e2a116ee6460fed',
+        'Tbx32/Window,ffa': 'e6b8d1b335a062b4031240174540e3a5c5e58bac4d9f2be1ee8d8d6ef36d9426',
+        'Tbx32/UnplugTbox,ffb': 'b73e4454580cff7195020c6346dff7b5bcd72361b18b9e79bfc649cb99db0bf8',
+    }
+    for name, digest in checks.items():
+        if hashlib.sha256((source/name).read_bytes()).hexdigest() != digest:
+            raise ValueError(f'Unexpected HForm dependency: {name}')
+    for name in ('!Boot,feb', '!Run,feb', 'Messages', 'LICENSE-Apache-2.0',
+                 'Tbx32/ProgressBar,ffa', 'Tbx32/SpriteGrid,ffa', 'Tbx32/PartitionBar,ffa'):
+        if not (source/name).is_file():
+            raise ValueError(f'Missing HForm file: {name}')
+    if any(p.name.lower().split(',')[0] in ('unitoolbox', 'unplugtbox') for p in pre.iterdir()):
+        raise ValueError('Existing Toolbox setup in seed')
+    shutil.copytree(source, app, ignore=shutil.ignore_patterns('.DS_Store', '._*'))
+    with (pre/'UniToolbox,feb').open('xb') as out:
+        out.write(b'| Copyright (c) RISC OS Technologies 2026. All rights reserved.\n'
+                  b'| SPDX-License-Identifier: CDDL-1.0\n'
+                  b'Set UnplugTbox$Dir HostFS3:$.Utilities.!HForm.Tbx32\n'
+                  b'BASIC -quit <UnplugTbox$Dir>.UnplugTbox\n')
+
+
 if __name__ == '__main__':
     if len(sys.argv) == 3:
         add_direct(Path(sys.argv[1]), Path(sys.argv[2]))
     clean_bundle(Path(sys.argv[1]))
+    if os.getenv("A15_HFORM_KIT"):
+        add_hform(Path(sys.argv[1]), Path(os.environ["A15_HFORM_KIT"]))

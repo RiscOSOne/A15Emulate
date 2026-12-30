@@ -18,7 +18,7 @@ These full desktop captures show the standard disc with separately supplied appl
 
 Plug the drive in after A15Emulate starts. **Host** leaves it in Finder. **A15** requests exclusive use. Close open files first. For a removable USB drive already claimed by macOS, the experimental storage helper asks for administrator approval and requests a normal unmount. Cancelling leaves the drive with macOS. Select **Machine → Return USB Devices to Host** after dismounting in RISC OS.
 
-The helper accepts a single mass-storage interface using USB bulk-only transport. Fixed disks, hubs and composite devices are excluded from driver capture. The guest needs a suitable RISC OS driver. Physical disk mounting still requires validation on the target Mac.
+The helper accepts a single mass-storage interface using USB bulk-only transport. Fixed disks, hubs and composite devices are excluded from driver capture. The guest needs a suitable RISC OS driver. A15USB 0.11 completes queued bulk transfers from the controller timer so a waiting SCSI callback can finish. Simulated storage passed read and removal checks. Physical disk mounting still requires validation on the target Mac.
 
 ## First launch
 
@@ -29,6 +29,8 @@ The helper accepts a single mass-storage interface using USB bulk-only transport
 The default display is 1920 × 1080. Macs with at least 16 GB of memory default to a 4 GB board, with 3,996 MiB usable after address reservations. Smaller Macs default to 2 GB. The guest uses NAT.
 
 ## Standard disc with Direct applications
+
+To include the ARM32 HForm backport, set `A15_HFORM_KIT` to the prepared `!HForm` directory before packaging. Its launcher loads `Modules/BlockDevices,ffa` and `Modules/BDSCSI,ffa`. Include the matching unified Toolbox set in `Tbx32`, including Window 8.14, UnplugTbox, Res32, ProgressBar, SpriteGrid and PartitionBar. The builder checks the kit and adds a PreDesk launcher. Keep `Utilities/!HForm` in place because PreDesk loads its Toolbox modules before desktop applications start.
 
 For the standard disc, put a clean licensed RISC OS Direct HostFS tree in `build/ROdirect` or set `A15_DIRECT_ROOT` to its root before building. The builder imports the 15 applications from `Apps`, including Fireworkz, NetSurf and PipeDream, with their original licences. It keeps existing applications and the A15 boot configuration. With only a Basic Disc seed and no Direct source the build remains Basic. The Direct software is separate from the emulator source and requires its own redistribution permissions.
 

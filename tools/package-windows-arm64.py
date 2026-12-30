@@ -70,7 +70,8 @@ def inputs(resources, guest, evidence, manifest, source):
     trigger=b'IfConfig ev0 up'
     check(dhcp.count(trigger)==1,'Unknown DHCP startup')
     updates['!Boot/Choices/Internet/Startup,feb']=(dhcp.replace(trigger,b'IfThere BootResources:A15DHCP Then RMLoad BootResources:A15DHCP\n'+trigger),None)
-    controller = '!Boot/Choices/Boot/PreDesk/A15USB,ffa'
+    choices = '!Choices' if (seed/'!Choices/Boot/PreDesk').is_dir() else '!Boot/Choices'
+    controller = choices + '/Boot/PreDesk/A15USB,ffa'
     if usb:
         updates[controller]=((source/'Source/usb/guest/A15USB,ffa').read_bytes(),None)
     for p in sorted(seed.rglob('*')):
