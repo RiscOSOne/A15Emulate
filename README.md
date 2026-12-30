@@ -30,6 +30,8 @@ The default display is 1920 × 1080. Macs with at least 16 GB of memory default 
 
 ## Standard disc with Direct applications
 
+For the dual-interface standard disc, also set `A15_FILECORE_HFORM` to the original FileCore HForm 2.78 directory. Launching HForm offers **FileCore** for legacy ADFS or SCSIFS drives (including USB mass storage), **BlockDevices** for the graphical partition manager, or **Cancel**. The classic formatter uses interactive prompts and only offers filing systems available on that machine. Formatting erases the selected disc.
+
 To include the ARM32 HForm backport, set `A15_HFORM_KIT` to the prepared `!HForm` directory before packaging. Its launcher loads `Modules/BlockDevices,ffa` and `Modules/BDSCSI,ffa`. Include the matching unified Toolbox set in `Tbx32`, including Window 8.14, UnplugTbox, Res32, ProgressBar, SpriteGrid and PartitionBar. The builder checks the kit and adds a PreDesk launcher. Keep `Utilities/!HForm` in place because PreDesk loads its Toolbox modules before desktop applications start.
 
 For the standard disc, put a clean licensed RISC OS Direct HostFS tree in `build/ROdirect` or set `A15_DIRECT_ROOT` to its root before building. The builder imports the 15 applications from `Apps`, including Fireworkz, NetSurf and PipeDream, with their original licences. It keeps existing applications and the A15 boot configuration. With only a Basic Disc seed and no Direct source the build remains Basic. The Direct software is separate from the emulator source and requires its own redistribution permissions.

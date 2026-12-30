@@ -1,0 +1,11 @@
+10REM Copyright (c) RISC OS Technologies 2026. All rights reserved.
+20REM SPDX-License-Identifier: CDDL-1.0
+30DIM e% 255
+40!e%=0
+50$(e%+4)="Use FileCore for ADFS and SCSIFS drives, including USB. Use BlockDevices to manage partitions." + CHR$0
+60SYS "Wimp_Initialise", 380, &4B534154, "HForm", 0 TO ,task%
+70SYS "Wimp_ReportError", e%, &986, "HForm", "!hform", 1, "BlockDevices,FileCore" TO ,choice%
+80SYS "Wimp_CloseDown", task%, &4B534154
+90IF choice%=3 THEN OSCLI "Set HForm$Mode Manager"
+100IF choice%=4 THEN OSCLI "Set HForm$Mode Legacy"
+110END

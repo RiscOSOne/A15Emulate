@@ -109,6 +109,33 @@ def add_direct(root, source):
                             ignore=shutil.ignore_patterns('.DS_Store','._*'))
 
 
+def add_filecore(app, source):
+    """Add the supplied FileCore 2.78 formatter without changing the original kit."""
+    files = {}
+    for name, digest in {
+        '!RunImage,ffb': '97f06b861a152c333c17511e40eb550aa0ef7fd51b08ccc358c47b33ff72410e',
+        'Messages,fff': '50030e17d628bdaf00be07b550a1b64758e71c3af8d3e382db8d3eb8f14ea78c',
+        '!Help,fff': 'c69a674ef073077cab29ed4d0b5c30a5791557f0ceebb0e3493ba3ba8b1c4ca6',
+    }.items():
+        files[name] = (source/name).read_bytes()
+        if hashlib.sha256(files[name]).hexdigest() != digest:
+            raise ValueError(f'Unexpected FileCore HForm file: {name}')
+    basic = files['!RunImage,ffb'].replace(b'HForm$Dir', b'HFormLegacy$Dir')
+    basic = basic.replace(b'119autoreply$=FNreadvarval("HForm$Autoreply")', b'119autoreply$=""')
+    if b'HForm$Autoreply' in basic or b'119autoreply$=""' not in basic:
+        raise ValueError('FileCore input must be interactive')
+    files['!RunImage,ffb'] = basic
+    launcher = Path(__file__).parent/'hform'
+    (app/'Legacy').mkdir()
+    for name, content in files.items():
+        (app/'Legacy'/name).write_bytes(content)
+    (app/'!Run,feb').rename(app/'Manager,feb')
+    for name in ('Choose,ffb', '!Run,feb'):
+        shutil.copyfile(launcher/name, app/name)
+    help_file = app/'!Help'
+    help_file.write_bytes((launcher/'Help').read_bytes() + b'\n' + help_file.read_bytes())
+
+
 def add_hform(root, source):
     """Import a prepared ARM32 HForm kit only into a generated disc."""
     pre = root/'!Choices/Boot/PreDesk'
@@ -135,6 +162,8 @@ def add_hform(root, source):
     if any(p.name.lower().split(',')[0] in ('unitoolbox', 'unplugtbox') for p in pre.iterdir()):
         raise ValueError('Existing Toolbox setup in seed')
     shutil.copytree(source, app, ignore=shutil.ignore_patterns('.DS_Store', '._*'))
+    if os.getenv("A15_FILECORE_HFORM"):
+        add_filecore(app, Path(os.environ["A15_FILECORE_HFORM"]))
     with (pre/'UniToolbox,feb').open('xb') as out:
         out.write(b'| Copyright (c) RISC OS Technologies 2026. All rights reserved.\n'
                   b'| SPDX-License-Identifier: CDDL-1.0\n'

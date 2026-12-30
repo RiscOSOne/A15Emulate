@@ -1,0 +1,11 @@
+| Copyright (c) RISC OS Technologies 2026. All rights reserved.
+| SPDX-License-Identifier: CDDL-1.0
+Set HForm$Dir <Obey$Dir>
+IconSprites <HForm$Dir>.!Sprites
+Set HFormLegacy$Dir <Obey$Dir>.Legacy
+WimpSlot -min 2048k -max 2048k
+Set HForm$Mode Manager
+If "%0" = "" Then Set HForm$Mode Cancel
+If "%0" = "" Then BASIC -quit <HForm$Dir>.Choose
+If "<HForm$Mode>" = "Legacy" Then BASIC -quit <HFormLegacy$Dir>.!RunImage
+If "<HForm$Mode>" = "Manager" Then Run <HForm$Dir>.Manager %*0
