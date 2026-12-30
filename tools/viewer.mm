@@ -212,6 +212,7 @@ struct EmuThread {
 @property (nonatomic, strong) NSTimer *refresh;
 @property (nonatomic, assign) BOOL integerScaling;   // exact multiples + nearest
 - (void)stopRefresh;
+@property (nonatomic, assign) BOOL retinaDesktop;
 @end
 
 @implementation FBView {
@@ -232,33 +233,70 @@ struct EmuThread {
     uint32_t _sized_w, _sized_h;
     CGFloat _sized_backing_scale;
 
-    // NSCursor hide/unhide is a COUNTER, not a flag: two hides need two
-    // unhides or the cursor stays invisible for the whole login session, not
-    // just this app. This mirrors the state so every hide is balanced.
-    BOOL _cursorHidden;
+    // Copyright (c) RISC OS Technologies 2026. All rights reserved.
+    NSCursor *_guestCursor;
+    NSRect _cursorArea;
+    std::vector<uint8_t> _shape;
+    int _mouseX, _mouseY, _hotX, _hotY;
+    unsigned _buttons, _shapeWidth;
+    double _cursorScale;
+    NSTimeInterval _lastMotion;
+    BOOL _mouseKnown;
 }
 
-// The guest draws its own pointer (the hardware pointer overlay), so showing
-// the host arrow on top of it gives two pointers. Hide the host one while it
-// is over the emulated screen and this window has focus.
-- (void)setCursorHidden:(BOOL)hide
+// A window-scoped cursor follows the host even while the guest is busy.
+// AppKit restores the normal cursor outside the actual guest image.
+- (void)resetCursorRects
 {
-    if (hide == _cursorHidden) return;
-    if (hide) [NSCursor hide]; else [NSCursor unhide];
-    _cursorHidden = hide;
+    [super resetCursorRects];
+    if (_guestCursor && !NSIsEmptyRect(_cursorArea))
+        [self addCursorRect:NSIntersectionRect(self.visibleRect, _cursorArea) cursor:_guestCursor];
 }
 
-- (void)mouseEntered:(NSEvent *)e
+- (void)updateGuestCursor:(const std::vector<uint8_t>&)pixels width:(unsigned)w height:(unsigned)h
+                        x:(int)x y:(int)y
 {
-    (void) e;
-    if (self.window.isKeyWindow) [self setCursorHidden:YES];
+    NSRect area = NSMakeRect(_layout.off_x, (int)self.bounds.size.height-_layout.off_y-_layout.scaled_h,
+                             _layout.scaled_w, _layout.scaled_h);
+    bool changed = !NSEqualRects(area, _cursorArea);
+    _cursorArea = area;
+    if (!w || !h || pixels.empty()) {
+        changed |= _guestCursor != nil;
+        _guestCursor = nil;
+        _shape.clear();
+    } else {
+        double scale = (double)_layout.scaled_w / _host_w;
+        if (self.retinaDesktop && _host_w == 3840 && _host_h == 2160) {
+            unsigned cap = 0;
+            for (size_t j=3; j<pixels.size() && !cap; j+=4*w)
+                for (unsigned k=0;k<w;k++) cap += pixels[j+4*k]!=0;
+            if (cap >= 6) scale *= 1.5;
+        }
+        int hx = _hotX, hy = _hotY;
+        if (w != _shapeWidth || pixels != _shape) hx = hy = 0;
+        // Learn the sprite origin only after the guest has caught up.
+        if (_mouseKnown && NSProcessInfo.processInfo.systemUptime-_lastMotion > 0.06 &&
+            (unsigned)(_mouseX-x)<w && (unsigned)(_mouseY-y)<h) {
+            hx = _mouseX-x; hy = _mouseY-y;
+        }
+        if (_shapeWidth != w || pixels != _shape || hx != _hotX || hy != _hotY || scale != _cursorScale) {
+            NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL
+                pixelsWide:w pixelsHigh:h bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES
+                isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:w*4 bitsPerPixel:32];
+            if (!rep) return;
+            memcpy(rep.bitmapData, pixels.data(), pixels.size());
+            NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(w*scale,h*scale)];
+            [image addRepresentation:rep];
+            _guestCursor = [[NSCursor alloc] initWithImage:image hotSpot:NSMakePoint(hx*scale,hy*scale)];
+            _hotX=hx; _hotY=hy; _shapeWidth=w; _shape=pixels; _cursorScale=scale;
+            changed = true;
+        }
+    }
+    if (changed) [self.window invalidateCursorRectsForView:self];
 }
 
-- (void)mouseExited:(NSEvent *)e
-{
-    (void) e;
-    [self setCursorHidden:NO];
-}
+- (void)mouseEntered:(NSEvent *)e { [self pushPointer:e]; }
+- (void)mouseExited:(NSEvent *)e { [self pushPointer:e]; _mouseKnown=NO; }
 
 - (instancetype)initWithFrame:(NSRect)f machine:(Machine *)mc
 {
@@ -439,9 +477,10 @@ static uint16_t risc_os_key_for_mac_keycode(unsigned short kc)
     {std::lock_guard guard(corev5te::plane::lock);corev5te::plane::peek=false;}
     for (int k = 0; k < 128; k++)
         if (_held[k]) { _machine->hal().push_key(false, (uint16_t) k); _held[k] = false; }
-    // Losing focus with the cursor hidden would leave the user with no pointer
-    // anywhere until they came back to this window.
-    [self setCursorHidden:NO];
+    for (unsigned i=0; i<3; ++i)
+        if (_buttons & (1u<<i)) _machine->hal().push_pointer_button(i, false);
+    _buttons = 0;
+    _mouseKnown = NO;
 }
 - (BOOL)resignFirstResponder { [self releaseAllHeldKeys]; return YES; }
 - (void)viewDidMoveToWindow
@@ -479,57 +518,41 @@ static uint16_t risc_os_key_for_mac_keycode(unsigned short kc)
 // right Menu - with the middle button, when there is one, giving Adjust.
 enum { kBtnSelect = 0, kBtnMenu = 1, kBtnAdjust = 2 };
 
-- (void)mouseMoved:(NSEvent *)e
+- (BOOL)pushPointer:(NSEvent *)e
 {
-    // Entering is not the only way to end up over the view: the window can
-    // become key while the pointer is already inside, which produces no
-    // mouseEntered. Re-assert on movement.
-    if (self.window.isKeyWindow && NSPointInRect([self convertPoint:e.locationInWindow fromView:nil], self.bounds))
-        [self setCursorHidden:YES];
-    [self pushPointer:e];
+    if (!self.window.isKeyWindow || !_host_w || !_host_h || NSIsEmptyRect(_cursorArea)) return NO;
+    NSPoint p = [self convertPoint:e.locationInWindow fromView:nil];
+    BOOL inside = NSPointInRect(p,_cursorArea) && NSPointInRect(p,self.visibleRect);
+    if (!inside && !_buttons && !_mouseKnown) return NO;
+    long gx, gy;
+    map_pointer(_layout,p.x,p.y,(int)self.bounds.size.height,_host_w,_host_h,gx,gy);
+    int units = self.retinaDesktop && _host_w == 3840 && _host_h == 2160 ? 1 : 2;
+    int top = (int)_host_h - 1 - gy;
+    if (!_mouseKnown || gx != _mouseX || top != _mouseY || e.type != NSEventTypeMouseMoved) {
+        _machine->hal().push_pointer_move((int32_t)(gx*units),(int32_t)(gy*units));
+        _lastMotion = NSProcessInfo.processInfo.systemUptime;
+    }
+    _mouseX = gx; _mouseY = top; _mouseKnown = inside;
+    return inside;
 }
-- (void)mouseDragged:(NSEvent *)e   { [self pushPointer:e]; }
+- (void)mouseMoved:(NSEvent *)e { [self pushPointer:e]; }
+- (void)mouseDragged:(NSEvent *)e { [self pushPointer:e]; }
 - (void)rightMouseDragged:(NSEvent *)e { [self pushPointer:e]; }
 - (void)otherMouseDragged:(NSEvent *)e { [self pushPointer:e]; }
-- (void)mouseDown:(NSEvent *)e      { [self pushPointer:e]; _machine->hal().push_pointer_button(kBtnSelect, true); }
-- (void)mouseUp:(NSEvent *)e        { [self pushPointer:e]; _machine->hal().push_pointer_button(kBtnSelect, false); }
-- (void)rightMouseDown:(NSEvent *)e { [self pushPointer:e]; _machine->hal().push_pointer_button(kBtnMenu, true); }
-- (void)rightMouseUp:(NSEvent *)e   { [self pushPointer:e]; _machine->hal().push_pointer_button(kBtnMenu, false); }
-
-// AppKit reports anything past left/right through otherMouse*, with the button
-// in buttonNumber (2 = middle). Without these the middle button did nothing at
-// all - there was no handler for it.
-- (void)otherMouseDown:(NSEvent *)e
+- (void)button:(unsigned)index down:(BOOL)down event:(NSEvent *)e
 {
-    [self pushPointer:e];
-    if (e.buttonNumber == 2) _machine->hal().push_pointer_button(kBtnAdjust, true);
+    unsigned bit = 1u << index;
+    BOOL inside = [self pushPointer:e];
+    if (down ? !inside : !(_buttons & bit)) return;
+    if (down) _buttons |= bit; else _buttons &= ~bit;
+    _machine->hal().push_pointer_button(index,down);
 }
-- (void)otherMouseUp:(NSEvent *)e
-{
-    [self pushPointer:e];
-    if (e.buttonNumber == 2) _machine->hal().push_pointer_button(kBtnAdjust, false);
-}
-
-- (void)pushPointer:(NSEvent *)e
-{
-    NSPoint p = [self convertPoint:e.locationInWindow fromView:nil];
-    if (_host_w == 0 || _host_h == 0 || _layout.scaled_w <= 0) return;
-
-    // Map through the rectangle the frame was actually drawn into, not the
-    // whole view: with aspect-fit or integer scaling there are black borders,
-    // and dividing by the view size would put the guest pointer somewhere the
-    // host pointer is not. Shared with the tests - see view_layout.h.
-    long gx = 0, gy = 0;
-    map_pointer(_layout, p.x, p.y, (int) self.bounds.size.height, _host_w, _host_h, gx, gy);
-
-    // The kernel's absolute-pointer path (ProcessMouseXY, r4="Abso") treats the
-    // reported X/Y as SCREEN COORDINATES IN OS UNITS and bounds them to the
-    // mode's MouseBound* box - which is (pixels << eigen). Desktop modes run at
-    // eigen 1 (2 OS units per pixel), so report pixel*2, or the pointer is
-    // jammed into the bottom-left quarter and barely moves. RISC OS pointer y
-    // also runs from the bottom, so gy needs no flip.
-    _machine->hal().push_pointer_move((int32_t) (gx * 2), (int32_t) (gy * 2));
-}
+- (void)mouseDown:(NSEvent *)e { [self button:kBtnSelect down:YES event:e]; }
+- (void)mouseUp:(NSEvent *)e { [self button:kBtnSelect down:NO event:e]; }
+- (void)rightMouseDown:(NSEvent *)e { [self button:kBtnMenu down:YES event:e]; }
+- (void)rightMouseUp:(NSEvent *)e { [self button:kBtnMenu down:NO event:e]; }
+- (void)otherMouseDown:(NSEvent *)e { if(e.buttonNumber==2) [self button:kBtnAdjust down:YES event:e]; }
+- (void)otherMouseUp:(NSEvent *)e { if(e.buttonNumber==2) [self button:kBtnAdjust down:NO event:e]; }
 
 // Stop presenting. Called before teardown so the timer cannot fire into a
 // half-dismantled view (or a released window) while AppKit unwinds.
@@ -537,10 +560,11 @@ enum { kBtnSelect = 0, kBtnMenu = 1, kBtnAdjust = 2 };
 {
     [_refresh invalidate];
     _refresh = nil;
-    [self setCursorHidden:NO];
+    _guestCursor = nil;
+    [self.window invalidateCursorRectsForView:self];
 }
 
-- (void)dealloc { [_refresh invalidate]; [self setCursorHidden:NO]; delete _blitter; }
+- (void)dealloc { [_refresh invalidate]; delete _blitter; }
 
 - (BOOL)isOpaque { return YES; }
 
@@ -627,6 +651,10 @@ enum { kBtnSelect = 0, kBtnMenu = 1, kBtnAdjust = 2 };
     if (w == 0 || h == 0 || stride < w || view_w <= 0 || view_h <= 0) {
         _host_w = _host_h = 0;
         _layout = ViewLayout();
+        if (!NSIsEmptyRect(_cursorArea)) {
+            _cursorArea = NSZeroRect; _mouseKnown = NO;
+            [self.window invalidateCursorRectsForView:self];
+        }
         return;
     }
 
@@ -667,12 +695,11 @@ enum { kBtnSelect = 0, kBtnMenu = 1, kBtnAdjust = 2 };
                                        (int) yl, (int) yh);
             }
         }
-        if (have_pointer)
-            _blitter->upload_pointer(pointer_rgba.data(), (int) pointer_w, (int) pointer_h);
+
     } else {
         static std::vector<uint8_t> bgra;
         fb_to_bgra(_machine->framestore(), off, w, h, stride, bpp, bgra);
-        _machine->composite_pointer(bgra, w, h, 4, /*R*/2, /*G*/1, /*B*/0);
+
         _blitter->upload((const uint32_t *) bgra.data(), (int) w, (int) h, (int) (w * 4), 0, (int) h);
     }
 
@@ -682,18 +709,15 @@ enum { kBtnSelect = 0, kBtnMenu = 1, kBtnAdjust = 2 };
     // preserving aspect and sample linearly. Centred, black border either way.
     _host_w = w; _host_h = h;
     [self followGuestMode:w height:h];
-    _layout = compute_layout(view_w, view_h, w, h, _integerScaling ? true : false);
+    const int nw = native_content_points(w, scale), nh = native_content_points(h, scale);
+    bool exact = _integerScaling && view_w >= nw && view_h >= nh;
+    _layout = exact ? compute_layout(view_w, view_h, nw, nh, true)
+                    : compute_layout(view_w, view_h, w, h, false);
 
-    int metal_px = 0, metal_py = 0, metal_pw = 0, metal_ph = 0;
-    if (raw32 && have_pointer) {
-        metal_px = _layout.off_x + (int) ((int64_t) pointer_x * _layout.scaled_w / (int) w);
-        metal_py = _layout.off_y + (int) ((int64_t) pointer_y * _layout.scaled_h / (int) h);
-        metal_pw = (int) (((int64_t) pointer_w * _layout.scaled_w + w - 1) / w);
-        metal_ph = (int) (((int64_t) pointer_h * _layout.scaled_h + h - 1) / h);
-    }
-
+    [self updateGuestCursor:pointer_rgba width:have_pointer ? pointer_w : 0
+                     height:pointer_h x:pointer_x y:pointer_y];
     _blitter->draw(_layout.off_x, _layout.off_y, _layout.scaled_w, _layout.scaled_h,
-                   !_integerScaling, raw32, metal_px, metal_py, metal_pw, metal_ph);
+                   !exact, raw32, 0, 0, 0, 0);
 }
 
 @end
@@ -784,6 +808,9 @@ static bool tascii_to_key(char c, TAsciiKey &out)
     NSView *container = [[NSView alloc] initWithFrame:frame];
     container.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     _view = [[FBView alloc] initWithFrame:container.bounds machine:_machine];
+    NSString *monitor = [self.activeHostFS stringByAppendingPathComponent:@"!Choices/Boot/PreDesk/Configure/Monitor,feb"];
+    NSString *startup = [NSString stringWithContentsOfFile:monitor encoding:NSISOLatin1StringEncoding error:nil];
+    _view.retinaDesktop = [startup containsString:@"EX0 EY0"];
     _view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     [container addSubview:_view];
     _window.contentView = container;
@@ -795,7 +822,7 @@ static bool tascii_to_key(char c, TAsciiKey &out)
     // Tracking area so mouseMoved fires even without buttons held.
     NSTrackingArea *ta = [[NSTrackingArea alloc]
         initWithRect:_view.bounds
-             options:(NSTrackingActiveAlways | NSTrackingMouseMoved |
+             options:(NSTrackingActiveInKeyWindow | NSTrackingEnabledDuringMouseDrag | NSTrackingMouseMoved |
                        NSTrackingMouseEnteredAndExited | NSTrackingInVisibleRect)
                owner:_view userInfo:nil];
     [_view addTrackingArea:ta];

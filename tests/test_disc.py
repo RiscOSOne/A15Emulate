@@ -11,7 +11,9 @@ import zipfile
 
 TOOLS = Path(__file__).resolve().parents[1] / 'tools'
 sys.path.insert(0, str(TOOLS))
-from disc_contents import clean_bundle
+from disc_contents import clean_bundle, DIRECT, add_direct
+from desktop_defaults import update, monitor, high_density, align
+import struct
 
 PIN = b'Pinboard\r\nX Pin Boot:^.Utilities.A15Jobs.!Cores 114 1912\r\n'
 OLD = PIN + b'X Pin Boot:^.Apps.!Iris 119 1759\r\n'
@@ -31,6 +33,29 @@ class DiscTest(unittest.TestCase):
             self.assertEqual((root / 'Pinboard,feb').read_bytes(), PIN)
             self.assertFalse((root / 'IrisJobs,feb').exists())
             self.assertEqual(list((root / 'Apps').iterdir()), [root / 'Apps/!IrisTools'])
+
+    def test_direct(self):
+        with tempfile.TemporaryDirectory() as temp:
+            src = Path(temp)
+            root = src/'HostFS-Default'
+            (root/'!Boot').mkdir(parents=True)
+            for name in DIRECT + ['!Iris2', '!IrisRAM']:
+                app = src/'Apps'/name
+                app.mkdir(parents=True)
+                (app/'!Run,feb').write_bytes(b'run')
+            add_direct(root, src)
+            (root/'Apps/!NetSurf/!Run,feb').write_bytes(b'newer')
+            add_direct(root, src)
+            self.assertEqual({p.name for p in (root/'Apps').iterdir()}, set(DIRECT))
+            self.assertEqual((root/'Apps/!NetSurf/!Run,feb').read_bytes(), b'newer')
+
+    def test_desktop(self):
+        self.assertEqual(monitor('CoreV5').count(b'startmode'), 15)
+        for dimension,mode,expected,convert in [(40,0xb0608051,0xb01680b5,align),
+                (74,0xb01680b5,0xb02d0169,high_density),(84,0xb01680b5,0xb02d0169,high_density)]:
+            data = struct.pack('<IIII12sII16xI4s',1,16,64,48,b'co_alignex',
+                               dimension-1,dimension-1,mode,b'rgba')
+            self.assertEqual(convert(convert(data)),data[:-8]+struct.pack('<I',expected)+b'rgba')
 
     def test_windows_archive(self):
         package = runpy.run_path(str(TOOLS / 'package-windows-arm64.py'))

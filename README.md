@@ -14,6 +14,10 @@ This repository contains the emulator source. Supply your own licensed ROM and c
 
 The default display is 1920 × 1080. Macs with at least 16 GB of memory default to a 4 GB board, with 3,996 MiB usable after address reservations. Smaller Macs default to 2 GB. The guest uses NAT.
 
+## Standard disc with Direct applications
+
+For the standard disc, put a clean licensed RISC OS Direct HostFS tree in `build/ROdirect` or set `A15_DIRECT_ROOT` to its root before building. The builder imports the 15 applications from `Apps`, including Fireworkz, NetSurf and PipeDream, with their original licences. It keeps existing applications and the A15 boot configuration. With only a Basic Disc seed and no Direct source the build remains Basic. The Direct software is separate from the emulator source and requires its own redistribution permissions.
+
 ## Basic Disc
 
 The separate disc ZIP contains a **HostFS folder**. Extract it on the host and keep the comma filetype suffixes. To try it without replacing an existing desktop, use the HostFS button to select the extracted folder and restart. Back up your existing desktop and CMOS before switching. Installing an updated app preserves an existing HostFS.
@@ -53,3 +57,30 @@ The [ROM manifest](RomSet/RO5-Titanium-5.31-CoreV5-4G.rom.json) records the Tita
 A15Emulate is distributed under [CDDL 1.0](LICENSE). Original MWC components retain [Andrew Youll’s MIT licence](A15Jobs/LICENSE). The ROM and bundled guest software retain their respective copyrights and licences, including the [Apache 2.0 terms](RomSet/Apache-2.0.txt) for applicable RISC OS components. See the notices within the supplied applications and system resources.
 
 See [provenance and dependencies](PROVENANCE.md) for third-party notices and binary distribution considerations.
+
+## MWC credits and MIT licence
+
+Original MWC, MWCJobs and !Cores by Andrew Youll. Additions by Martin Eastwood.
+The original MWC components carry the following notice. A15Emulate extensions remain under CDDL 1.0.
+
+MIT License
+
+Copyright (c) 2026 Andrew Youll
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

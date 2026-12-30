@@ -6,8 +6,8 @@ import re
 import shutil
 import sys
 
-APP = re.compile(r'!iris(?:[ _-]?2(?:\.\d+)?)?', re.I)
-PIN = re.compile(rb'^\s*(?:X\s+)?Pin\s+[^\r\n]*[.:/]!iris(?:[ _-]?2(?:\.\d+)?)?"?(?=\s|$)', re.I)
+APP = re.compile(r'!iris(?:ram|[ _-]?2(?:\.\d+)?)?', re.I)
+PIN = re.compile(rb'^\s*(?:X\s+)?Pin\s+[^\r\n]*[.:/]!iris(?:ram|[ _-]?2(?:\.\d+)?)?"?(?=\s|$)', re.I)
 
 
 def excluded(name):
@@ -43,5 +43,28 @@ def clean_bundle(root):
                 path.write_bytes(new)
 
 
+DIRECT = """!BASIC !CashBook !CloseUp !Director !Fireworkz !GraphTask !Maestro
+!NetSurf !Organizer !PackMan !PipeDream !SciCalc !Squash !Store !XChars""".split()
+
+
+def add_direct(root, source):
+    """Import just the distribution Apps, never its boot tree or machine settings."""
+    apps = root / 'Apps'
+    if root.name != 'HostFS-Default' or root.is_symlink() or apps.is_symlink() or not (root/'!Boot').is_dir():
+        raise ValueError('Expected generated HostFS-Default')
+    for name in DIRECT:
+        src = source / 'Apps' / name
+        if not (src/'!Run,feb').is_file() or src.is_symlink() or any(p.is_symlink() for p in src.rglob('*')):
+            raise ValueError(f'Invalid Direct application: {src}')
+    apps.mkdir(exist_ok=True)
+    for name in DIRECT:
+        dest = apps/name
+        if not dest.exists():
+            shutil.copytree(source/'Apps'/name, dest,
+                            ignore=shutil.ignore_patterns('.DS_Store','._*'))
+
+
 if __name__ == '__main__':
+    if len(sys.argv) == 3:
+        add_direct(Path(sys.argv[1]), Path(sys.argv[2]))
     clean_bundle(Path(sys.argv[1]))

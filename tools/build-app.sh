@@ -150,7 +150,13 @@ if [ -d "$PWD/A15Jobs" ]; then
     mkdir -p "$dst_path/Utilities/A15Jobs"
     /usr/bin/rsync -a --checksum --delete "$PWD/A15Jobs/" "$dst_path/Utilities/A15Jobs/"
 fi
-python3 tools/disc_contents.py "$dst_path"
+direct="${A15_DIRECT_ROOT:-$PWD/build/ROdirect}"
+if [[ -n "${A15_DIRECT_ROOT:-}" || -d "$direct/Apps" ]]; then
+    python3 tools/disc_contents.py "$dst_path" "$direct"
+else
+    python3 tools/disc_contents.py "$dst_path"
+fi
+python3 tools/desktop_defaults.py "$dst_path"
 echo "  BOOT default !Boot and applications -> bundle"
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
