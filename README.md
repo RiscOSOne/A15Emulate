@@ -6,6 +6,14 @@ Run RISC OS 5.31 on an Apple silicon Mac with a Cortex-A15 emulator, an ARM64 JI
 
 This repository contains the emulator source. Supply your own licensed ROM and clean HostFS seed. Iris 2 is excluded from generated discs. The emulator leaves existing user desktops intact.
 
+## Screenshots
+
+These full desktop captures show the standard disc with separately supplied applications. The Basic Disc has fewer applications.
+
+[![Iris 1 displaying its home page on the RISC OS desktop](docs/screenshots/iris1.png)](docs/screenshots/iris1.png)
+
+[![The RISC OS Apps folder with Fireworkz, NetSurf, PipeDream and other Direct applications](docs/screenshots/direct-apps.png)](docs/screenshots/direct-apps.png)
+
 ## First launch
 
 1. Extract the Mac ZIP and move A15Emulate.app to Applications. The app includes the ROM, default CMOS and Basic Disc. This preview is signed locally for the JIT and is not notarised.
@@ -54,14 +62,14 @@ Use a clean staging folder. To include Iris 1.40a, set `A15_IRIS1_APP` to its li
 
 The [ROM manifest](RomSet/RO5-Titanium-5.31-CoreV5-4G.rom.json) records the Titanium 5.31 base, virtual machine adaptations and module hashes. This image is intended for A15Emulate. Do not flash it to a physical Titanium.
 
-A15Emulate is distributed under [CDDL 1.0](LICENSE). Original MWC components retain [Andrew Youll’s MIT licence](A15Jobs/LICENSE). The ROM and bundled guest software retain their respective copyrights and licences, including the [Apache 2.0 terms](RomSet/Apache-2.0.txt) for applicable RISC OS components. See the notices within the supplied applications and system resources.
+A15Emulate is distributed under [CDDL 1.0](LICENSE). MWC and its A15Emulate extensions use [the MIT licence](A15Jobs/LICENSE). The ROM and bundled guest software retain their respective copyrights and licences, including the [Apache 2.0 terms](RomSet/Apache-2.0.txt) for applicable RISC OS components. See the notices within the supplied applications and system resources.
 
 See [provenance and dependencies](PROVENANCE.md) for third-party notices and binary distribution considerations.
 
 ## MWC credits and MIT licence
 
 Original MWC, MWCJobs and !Cores by Andrew Youll. Additions by Martin Eastwood.
-The original MWC components carry the following notice. A15Emulate extensions remain under CDDL 1.0.
+MWC, MWCJobs, !Cores and their A15Emulate extensions are licensed under MIT.
 
 MIT License
 

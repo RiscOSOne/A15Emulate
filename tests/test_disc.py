@@ -70,6 +70,18 @@ class DiscTest(unittest.TestCase):
             self.assertEqual({p.name for p in (root/'Apps').iterdir()}, set(DIRECT))
             self.assertEqual((root/'Apps/!NetSurf/!Run,feb').read_bytes(), b'newer')
 
+    def test_choices(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            app = root/'!Choices'
+            app.mkdir()
+            update(root)
+            launcher = app/'!Run,feb'
+            self.assertEqual(launcher.read_bytes().splitlines()[-1], b'Filer_OpenDir <Obey$Dir>')
+            launcher.write_bytes(b'custom')
+            update(root)
+            self.assertEqual(launcher.read_bytes(), b'custom')
+
     def test_desktop(self):
         self.assertEqual(monitor('CoreV5').count(b'startmode'), 15)
         for dimension,mode,expected,convert in [(40,0xb0608051,0xb01680b5,align),

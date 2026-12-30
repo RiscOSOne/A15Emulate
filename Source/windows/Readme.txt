@@ -60,7 +60,7 @@ ROM, disc contents and third-party components retain their own terms.
 MWC credits and MIT licence
 
 Original MWC, MWCJobs and !Cores by Andrew Youll. Additions by Martin Eastwood.
-The original MWC components carry the following notice. A15Emulate extensions remain under CDDL 1.0.
+MWC, MWCJobs, !Cores and their A15Emulate extensions are licensed under MIT.
 
 MIT License
 

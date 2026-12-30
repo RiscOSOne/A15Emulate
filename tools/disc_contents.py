@@ -3,6 +3,7 @@
 """Shared policy for generated HostFS defaults and portable disc archives."""
 from pathlib import Path
 import hashlib
+import os
 import re
 import shutil
 import sys
@@ -22,12 +23,32 @@ def iris_one(app):
             and hashlib.sha256(image.read_bytes()).hexdigest() == IRIS1_SHA)
 
 
+def restore_iris_banner(app, artwork):
+    damaged = {
+        'Sprites,ff9': '9b727b1f1cbdee6fdd7654cf84f594b3e8e0712e15247c3a95928c013eb557cc',
+        'banner,ff9': 'd3e20841834a3644eefb2c40621ba7bdfc1bd2a86f9506351e0840b39bbd9b6c',
+    }
+    for leaf, digest in damaged.items():
+        path = app/'BannerLoad'/leaf
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            continue
+        if not artwork:
+            raise ValueError('Damaged Iris 1 banner. Set A15_IRIS1_BANNER to the original sprite file')
+        data = Path(artwork).read_bytes()
+        if hashlib.sha256(data).hexdigest() != '520bbde80bb202dcda7b060df0097312503a40c8d05f0c6913e3d4c48e697ffd':
+            raise ValueError('Unexpected Iris 1 banner')
+        if path.is_symlink() or path.parent.is_symlink():
+            raise ValueError('Unsafe Iris banner path')
+        path.write_bytes(data)
+
+
 def add_iris_one(root, src):
     if (root.name != 'HostFS-Default' or root.is_symlink() or (root/'Apps').is_symlink()
             or not (root/'!Boot').is_dir() or not iris_one(src)
             or any(p.is_symlink() for p in src.rglob('*'))):
         raise ValueError('Expected generated bundle and verified Iris 1.40a application')
     shutil.copytree(src, root/'Apps/!Iris', ignore=shutil.ignore_patterns('.DS_Store','._*'))
+    restore_iris_banner(root/'Apps/!Iris', os.getenv('A15_IRIS1_BANNER'))
 
 
 def excluded(name, allow_one=False):

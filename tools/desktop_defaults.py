@@ -59,7 +59,19 @@ def high_density(data):
     return bytes(buf)
 
 
+def choices_launcher(root):
+    choices = root/'!Choices'
+    if not choices.is_dir() or choices.is_symlink():
+        return
+    if any(f.name.casefold().split(',')[0]=='!run' for f in choices.iterdir()):
+        return
+    with (choices/'!Run,feb').open('xb') as f:
+        f.write(b'| Copyright (c) RISC OS Technologies 2026. All rights reserved.\n'
+                b'| SPDX-License-Identifier: CDDL-1.0\nFiler_OpenDir <Obey$Dir>\n')
+
+
 def update(root):
+    choices_launcher(root)
     startup = root/'!Choices/Boot/PreDesk/Configure/!Run,feb'
     if startup.is_file():
         data = startup.read_bytes()

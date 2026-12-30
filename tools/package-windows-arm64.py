@@ -60,7 +60,7 @@ def inputs(resources, guest, evidence, manifest, source):
         yield f,resources/f,None
     network=evidence/'NetworkStartup'
     yield 'DHCP-LICENSE.txt',network/'DHCP-LICENSE',None
-    yield 'CDDL.txt',seed/'Utilities/A15Jobs/CDDL,fff',None
+    yield 'CDDL.txt',source/'LICENSE',None
     updates={}
     updates['!Boot/Resources/A15DHCP,ffa']=(network/'A15DHCP,ffa','6c3daa694cdc0d47fc140db868abd303c1f88562f4a0130f4d3825803379b617')
     for f in ('A15Online,feb','A15Lease,ffb'):

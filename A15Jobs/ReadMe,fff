@@ -1,6 +1,5 @@
 Copyright (c) RISC OS Technologies 2026. All rights reserved.
-A15 extensions under CDDL-1.0. Original MWCJobs and !Cores by Andrew
-Youll, MIT. Both licences are included.
+MWCJobs, !Cores and their A15Emulate extensions use the MIT licence in LICENSE.
 
 A15Emulate  -  MWCJobs
 
@@ -46,7 +45,7 @@ Set A15_NO_JOBS=1 at Mac launch to exercise the single CPU path.
 MWC credits and MIT licence
 
 Original MWC, MWCJobs and !Cores by Andrew Youll. Additions by Martin Eastwood.
-The original MWC components carry the following notice. A15Emulate extensions remain under CDDL 1.0.
+MWC, MWCJobs, !Cores and their A15Emulate extensions are licensed under MIT.
 
 MIT License
 
