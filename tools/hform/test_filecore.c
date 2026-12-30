@@ -6,30 +6,48 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#define PT_NONE 0
 #define HF_MAX_DEVS 16
 #define BlockDevice_ConnectionType_USB 3
 #define BlockDevice_InterfaceType_IDE 1
 #define BlockDevice_InterfaceType_SCSI 2
 #define HF_HEALTH_NONE 0
 #define SCSIFS_Partitions_SWI 0x40995
-#define _INR(a,b) 0
+#define _INR(a,b) (b)
 #define _OUTR(a,b) 0
 #define _IN(a) 0
 #define _OUT(a) 0
 struct hf_dev {
-    int scsi_id, interface, connection, health, read_only;
-    unsigned id, ss;
+    struct {int scheme;} t; int table_error; int scsi_id, interface, connection, health, read_only;
+    struct {int kind;} whole; int boot; unsigned id, ss;
     uint64_t lbas;
     char name[24],model[64];
 };
 static int hf_count;
 static struct hf_dev *hf_devs[HF_MAX_DEVS];
-static int _swix(int swi,int mask,...)
+#define OS_ReadVarVal 35
+#define OS_CLI 5
+#define FS_ERROR 19
+typedef struct {int number; char errmess[80];} _kernel_oserror;
+static _kernel_oserror fail={1,"failed"};
+static int writes,bad,short_io,boot,locked;
+static unsigned char media[512];
+static _kernel_oserror *_swix(int swi,int mask,...)
 {
     va_list a;
     va_start(a,mask);
     int result=0;
     switch(swi) {
+    case OS_ReadVarVal: {
+        (void)va_arg(a,char *);
+        char *buf=va_arg(a,char *);
+        strcpy(buf,boot?"ADFS::4.$.!Boot":"HostFS3:$.!Boot");
+        for(int i=0;i<3;i++)(void)va_arg(a,int);
+        *va_arg(a,unsigned *)=strlen(buf);break;
+    }
+    case OS_CLI:
+        assert(!strcmp(va_arg(a,char *),"-ADFS-%Dismount :4"));
+        result=locked;break;
     case 0x40242: *va_arg(a,unsigned *)=2; break;
     case 0x40245: {
         const char *name=va_arg(a,char *);
@@ -39,30 +57,57 @@ static int _swix(int swi,int mask,...)
         break;
     }
     case 0x40254: {
-        assert(va_arg(a,int)==1);
+        int op=va_arg(a,int);assert(op==1||op==2);
         unsigned *addr=va_arg(a,unsigned *);
-        assert(addr[0]==4 && addr[1]==512 && addr[2]==1);
-        (void)va_arg(a,void *);
+        assert(addr[0]==4 && ((addr[1]==512 && addr[2]==1) || (addr[2]==0 && (addr[1]==0 || addr[1]==3072))));
+        void *data=va_arg(a,void *);
+        if(op==2){assert(mask==6 && addr[2]==1); writes++; memcpy(media,data,512);}
+        else if(addr[2]){memcpy(data,media,512);if(bad)((unsigned char*)data)[0]^=1;}
+        else memset(data,0,512);
         assert(va_arg(a,unsigned)==512);
         (void)va_arg(a,unsigned *);
-        *va_arg(a,unsigned *)=0;
+        if(mask==6)assert(va_arg(a,int)==0);
+        *va_arg(a,unsigned *)=short_io;
         break;
     }
     case 0x40982: result=1; break;
     default: abort();
     }
     va_end(a);
-    return result;
+    return result?&fail:NULL;
 }
 #include "filecore.inc"
 static void read_disc(struct hf_dev *d) {
     unsigned char data[512];
     assert(!legacy_read(legacy_for(d),8388609,1,data));
 }
+#include "fcformat.h"
+static unsigned char hf_scratch[65536];
+static unsigned hf_random(void){return 5;}
+int fcf_shape(uint64_t n,struct fcf_shape *s){return n!=16777216;}
+int fcf_format(uint64_t n,const char *name,uint32_t id,int whole,fcf_io io,void *ctx,
+    uint8_t *scratch,uint32_t size,struct fcf_shape *out,const char **why){
+    assert(whole && size==65536);
+    memset(scratch,42,512);
+    assert(io(ctx,n*512,scratch,512,1));
+    assert(io(ctx,1,scratch,512,1));
+    return io(ctx,0x100000200ull,scratch,512,1);
+}
+#include "format.inc"
 int main(void) {
     scan_legacy();
     assert(hf_count==1 && !strcmp(hf_devs[0]->name,"ADFS::4"));
     assert(hf_devs[0]->lbas==16777216 && hf_devs[0]->read_only);
+    struct hf_dev *d=hf_devs[0];
+    boot=1; assert(hf_native_format(d,"Test")); boot=0;
+    locked=1; assert(hf_native_format(d,"Test")); locked=0;
+    short_io=1; assert(hf_native_format(d,"Test")); short_io=0;
+    d->t.scheme=1; assert(hf_native_format(d,"Test")); d->t.scheme=0;
+    legacy_for(d)->identity[5]=1; assert(hf_native_format(d,"Test"));
+    legacy_for(d)->identity[5]=0; assert(!writes);
+    bad=1; assert(hf_native_format(d,"Test") && writes==1); bad=0;
+    assert(!hf_native_format(d,"Test") && writes==2);
+    puts("PASS simulated ADFS write and verify, boot/dismount/short/table/media/compare guards");
     free(hf_devs[0]);
     puts("PASS ADFS 8 GiB, DiscOp64 beyond 4 GiB and absent drive");
 }

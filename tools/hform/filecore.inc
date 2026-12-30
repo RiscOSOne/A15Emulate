@@ -4,7 +4,8 @@
 struct legacy_disc {
     struct hf_dev *dev;
     unsigned drive, scsi, raw;
-    unsigned record[16];
+    unsigned record[16], snapshot;
+    unsigned char identity[1024];
 };
 static struct legacy_disc legacy[HF_MAX_DEVS];
 static void read_disc(struct hf_dev *);
@@ -109,6 +110,9 @@ static void legacy_add(unsigned drive, unsigned id)
     snprintf(d->name,sizeof d->name,"%s::%u",adfs?"ADFS":"SCSI",drive);
     snprintf(d->model,sizeof d->model,"%s",adfs?"ADFS FileCore":"SCSIFS / USB");
     read_disc(d);
+    if (ss==512 && blocks>7 && !d->table_error && d->t.scheme==PT_NONE)
+        l->snapshot=!legacy_read(l,0,1,l->identity) &&
+                    !legacy_read(l,6,1,l->identity+512);
     hf_devs[hf_count++]=d;
 }
 

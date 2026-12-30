@@ -775,6 +775,10 @@ static bool tascii_to_key(char c, TAsciiKey &out)
 - (void)applicationDidFinishLaunching:(NSNotification *)n
 {
     (void) n;
+#ifdef A15_USB
+    // Snapshot devices before boot so insertions during startup are arrivals.
+    [self pollUSB:NO];
+#endif
     // Start at the host monitor mode we published to the HAL; it remains
     // resizable and follows later guest mode changes. Size the window in
     // points so a Retina display still gets one backing pixel per guest pixel.
@@ -912,19 +916,7 @@ static bool tascii_to_key(char c, TAsciiKey &out)
         (void) t;
         AppDelegate *self_ = weak; if (!self_) return;
 #ifdef A15_USB
-        a15usb::bridge().tick([](const char *label){
-            NSAlert *dialog=[NSAlert new];
-            dialog.messageText=@"Where should this USB device connect?";
-            dialog.informativeText=[NSString stringWithFormat:@"%s\nChoose Host to keep using it in macOS. A15 will unmount an eligible removable USB drive and ask macOS for exclusive access. Save your work first.",label];
-            [dialog addButtonWithTitle:@"Host"];
-            [dialog addButtonWithTitle:@"A15"];
-            return [dialog runModal]==NSAlertSecondButtonReturn;
-        },[](const char *why){
-            NSAlert *dialog=[NSAlert new];
-            dialog.messageText=@"USB device unavailable to A15";
-            dialog.informativeText=[NSString stringWithFormat:@"Close files on the drive and allow USB access when macOS asks. Only single-interface removable USB mass storage can be taken from a Mac driver. (%s)",why];
-            [dialog runModal];
-        });
+        [self_ pollUSB:NO];
 #endif
         Machine *mc = self_.machine;
         NSToolbarItem *resetItem = nil;
@@ -968,6 +960,7 @@ static bool tascii_to_key(char c, TAsciiKey &out)
     NSMenuItem *rs = [machMenu addItemWithTitle:@"Reset" action:@selector(menuReset:) keyEquivalent:@"r"];
     rs.target = self;
 #ifdef A15_USB
+    [machMenu addItemWithTitle:@"Choose USB Storage…" action:@selector(chooseUSB:) keyEquivalent:@""].target=self;
     [machMenu addItemWithTitle:@"Return USB Devices to Host" action:@selector(releaseUSB:) keyEquivalent:@""].target=self;
 #endif
     NSMenuItem *memory = [machMenu addItemWithTitle:@"Memory" action:nil keyEquivalent:@""];
@@ -1126,6 +1119,37 @@ static NSToolbarItemIdentifier const kFullItem = @"uk.co.riscostech.fullscreen";
 // effect on the next launch: HostFS3 selects the filing system during module
 // init, so swapping the root under a running guest is not safe.
 #ifdef A15_USB
+- (void)pollUSB:(BOOL)manual {
+    bool offered=false;
+    if(manual)a15usb::bridge().reconsiderStorage();
+        a15usb::bridge().tick([&](const char *label){
+            [NSApp activateIgnoringOtherApps:YES];
+            NSAlert *dialog=[NSAlert new];
+            dialog.messageText=@"Where should this USB device connect?";
+            dialog.informativeText=[NSString stringWithFormat:@"%s\nChoose Host to keep using it in macOS. A15 will unmount an eligible removable USB drive and ask macOS for exclusive access. Save your work first.",label];
+            [dialog addButtonWithTitle:@"Host"];
+            [dialog addButtonWithTitle:@"A15"];
+            offered=true;
+            return [dialog runModal]==NSAlertSecondButtonReturn;
+        },[&](const char *why){
+            [NSApp activateIgnoringOtherApps:YES];
+            NSAlert *dialog=[NSAlert new];
+            offered=true;
+            dialog.messageText=@"USB device unavailable to A15";
+            dialog.informativeText=[NSString stringWithFormat:@"Close files on the drive and allow USB access when macOS asks. Only single-interface removable USB mass storage can be taken from a Mac driver. (%s)",why];
+            [dialog runModal];
+        });
+    if(manual&&!offered){
+        NSAlert *dialog=[NSAlert new];
+        dialog.messageText=@"No available USB storage detected";
+        dialog.informativeText=@"Check the connection and try again. Drives already connected to A15 are excluded.";
+        [dialog runModal];
+    }
+}
+- (void)chooseUSB:(id)sender {
+    (void)sender;
+    [self pollUSB:YES];
+}
 - (void)releaseUSB:(id)sender {
     (void)sender;
     a15usb::bridge().release();

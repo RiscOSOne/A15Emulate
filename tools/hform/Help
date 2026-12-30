@@ -9,6 +9,14 @@ legacy FileCore ADFS hard discs and SCSIFS discs including USB mass storage.
 Click Rescan after connecting or removing a drive. USB SCSI::0 denotes a
 USB drive also visible as SCSI::0. The two interfaces share a single entry.
 
-Drives accessible only through legacy interfaces are read-only in this
-build. Inspect their partitions or use Verify. Partition changes require
-a writable BlockDevices driver. HostFS shared folders are not raw discs.
+For a legacy drive, select the whole disc and click Format. Choose a
+name using up to ten letters, numbers, underscores and hyphens. Check
+the drive number and capacity before choosing Erase disc. Cancel is
+the default. Formatting replaces the filesystem and destroys its data.
+Do not disconnect the drive until verification completes.
+
+Whole-disc FileCore format requires readable unpartitioned media with
+512-byte sectors and a supported layout up to 256 GiB. HForm refuses
+the boot filing system. HostFS shared folders have no raw sectors.
+For BlockDevices partition editing, run LoadBD inside !HForm before
+starting HForm. Already registered devices remain available.

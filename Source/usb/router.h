@@ -16,6 +16,10 @@ template<class Device> struct Arrivals {
     using Ref=std::shared_ptr<Device>;
     std::map<Device*,Ref> known;
     bool ready=false, busy=false;
+    std::set<Device*> retry;
+    template<class Eligible> void reconsider(Eligible eligible){
+        if(!busy)for(auto& k:known)if(eligible(k.first))retry.insert(k.first);
+    }
     template<class Scan,class Ask,class Attach,class Remove>
     void poll(Scan scan,Ask ask,Attach attach,Remove remove){
         if(busy)return;
@@ -25,14 +29,17 @@ template<class Device> struct Arrivals {
         if(!scan(devices))return;
         std::map<Device*,Ref> next;
         for(auto& d:devices)next.emplace(d.get(),d);
-        for(auto& k:known)if(!next.count(k.first))remove(k.first);
+        for(auto& k:known)if(!next.count(k.first)){retry.erase(k.first);remove(k.first);}
         bool first=!ready;ready=true;
         next.swap(known);
         if(first)return;
         for(auto& k:known){
-            if(next.count(k.first))continue;
+            if(next.count(k.first)&&!retry.erase(k.first))continue;
             std::vector<Ref> current;
-            if(!scan(current)||std::find(current.begin(),current.end(),k.second)==current.end())continue;
+            if(!scan(current)||std::find(current.begin(),current.end(),k.second)==current.end()){
+                retry.insert(k.first);
+                continue;
+            }
             if(!ask(k.first))continue;
             current.clear();
             if(scan(current)&&std::find(current.begin(),current.end(),k.second)!=current.end())attach(k.first);

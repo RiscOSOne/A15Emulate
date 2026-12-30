@@ -25,6 +25,15 @@ int main(){
     bus.push_back(std::make_shared<int>(3));tick();assert(attached==2&&questions==3);
     removeDuring=true;bus.push_back(std::make_shared<int>(4));tick();tick();
     assert(attached==2&&questions==4&&removed==5);
+    // Manual scan offers only selected existing devices, once.
+    removeDuring=false;consent=false;bus={d};tick();
+    m.reconsider([](int* p){return *p==1;});
+    tick();tick();assert(questions==6&&attached==2);
+    bus.push_back(std::make_shared<int>(5));
+    int scans=0;
+    m.poll([&](auto& out){out=bus;return ++scans!=2;},
+           [](int*){abort();return false;},[](int*){abort();},[](int*){abort();});
+    tick();tick();assert(questions==7&&attached==2);
     a15usb::Bridge b;
     assert(b.ctx);
     std::vector<a15usb::Ref> devices;

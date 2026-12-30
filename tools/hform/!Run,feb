@@ -3,8 +3,6 @@
 Set HForm$Dir <Obey$Dir>
 IconSprites <HForm$Dir>.!Sprites
 
-IfThere <HForm$Dir>.Modules.BlockDevices Then RMEnsure BlockDevices 0 RMLoad <HForm$Dir>.Modules.BlockDevices
-IfThere <HForm$Dir>.Modules.BDSCSI Then RMEnsure BlockDeviceSCSI 0 RMLoad <HForm$Dir>.Modules.BDSCSI
 RMEnsure Toolbox    1.36  Error You need Toolbox 1.36 or later to run HForm.
 RMEnsure Window     8.14  Error You need Window 8.14 or later to run HForm.
 RMEnsure Menu       0.28  Error You need Menu 0.28 or later to run HForm.

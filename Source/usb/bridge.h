@@ -93,6 +93,26 @@ struct Bridge {
         libusb_free_device_list(list,1);
         return true;
     }
+    // Re-offer only unclaimed storage, without opening or detaching it.
+    void reconsiderStorage(){
+        monitor.reconsider([&](Device* dev){
+            {
+                std::lock_guard<std::mutex> guard(lock);
+                for(auto& pair:active)
+                    if(libusb_get_device(pair.second->handle)==dev)return false;
+            }
+            libusb_config_descriptor* raw=nullptr;
+            if(libusb_get_active_config_descriptor(dev,&raw))return false;
+            std::unique_ptr<libusb_config_descriptor,decltype(&libusb_free_config_descriptor)> config(raw,libusb_free_config_descriptor);
+            for(int i=0;i<raw->bNumInterfaces;i++){
+                const auto& iface=raw->interface[i];
+                for(int j=0;j<iface.num_altsetting;j++)
+                    if(iface.altsetting[j].bInterfaceClass==LIBUSB_CLASS_MASS_STORAGE)return true;
+            }
+            return false;
+        });
+        next={};
+    }
     template<class Ask,class Error>void tick(Ask ask,Error error){
         auto now=std::chrono::steady_clock::now();
         if(now<next)return;

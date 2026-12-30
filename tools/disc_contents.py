@@ -115,14 +115,17 @@ def add_graphical_hform(app, binary):
     if any((app/name).exists() for name in ('Legacy', 'Choose,ffb', 'Manager,feb')):
         raise ValueError('Supply the original graphical kit, without the BASIC chooser')
     image = binary.read_bytes()
-    if not all(marker in image for marker in (b'ADFS FileCore', b'SCSIFS / USB', b'Legacy disc read failed')):
+    if not all(marker in image for marker in (b'ADFS FileCore', b'SCSIFS / USB', b'Legacy disc read failed', b'Erase disc', b'Written sectors did not verify')):
         raise ValueError('Expected the graphical HForm FileCore build')
     (app/'!RunImage,ff8').write_bytes(image)
     shutil.copyfile(ui/'!Run,feb', app/'!Run,feb')
+    shutil.copyfile(ui/'LoadBD,feb', app/'LoadBD,feb')
     help_file = app/'!Help'
     help_file.write_bytes((ui/'Help').read_bytes()+b'\n'+help_file.read_bytes())
     messages = app/'Messages'
-    messages.write_bytes(messages.read_bytes().replace(b'The discs BlockDevices has:', b'BlockDevices and legacy FileCore discs:'))
+    messages.write_bytes(messages.read_bytes().replace(b'The discs BlockDevices has:', b'BlockDevices and legacy FileCore discs:')
+        .replace(b'SCSI and USB drives only, at most 256 GiB.', b'Legacy ADFS, SCSI and USB whole discs up to 256 GiB.')
+        .replace(b'Format the partition. You are asked first, and twice for the disc holding the running !Boot.', b'Format the selected partition or whole legacy disc. Confirm the target before erasing.'))
 
 
 def add_hform(root, source):
