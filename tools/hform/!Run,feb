@@ -1,11 +1,17 @@
-| Copyright (c) RISC OS Technologies 2026. All rights reserved.
-| SPDX-License-Identifier: CDDL-1.0
+| !HForm.!Run: RISC OS 64's disc manager
+
 Set HForm$Dir <Obey$Dir>
 IconSprites <HForm$Dir>.!Sprites
-Set HFormLegacy$Dir <Obey$Dir>.Legacy
+
+IfThere <HForm$Dir>.Modules.BlockDevices Then RMEnsure BlockDevices 0 RMLoad <HForm$Dir>.Modules.BlockDevices
+IfThere <HForm$Dir>.Modules.BDSCSI Then RMEnsure BlockDeviceSCSI 0 RMLoad <HForm$Dir>.Modules.BDSCSI
+RMEnsure Toolbox    1.36  Error You need Toolbox 1.36 or later to run HForm.
+RMEnsure Window     8.14  Error You need Window 8.14 or later to run HForm.
+RMEnsure Menu       0.28  Error You need Menu 0.28 or later to run HForm.
+RMEnsure ProgInfo   0.09  Error You need ProgInfo 0.09 or later to run HForm.
+RMEnsure Iconbar    1.12  Error You need Iconbar 1.12 or later to run HForm.
+RMEnsure ProgressBar 0 Error You need the ProgressBar Toolbox gadget to run HForm.
+RMEnsure SpriteGrid  0 Error You need the SpriteGrid Toolbox gadget to run HForm.
+
 WimpSlot -min 2048k -max 2048k
-Set HForm$Mode Manager
-If "%0" = "" Then Set HForm$Mode Cancel
-If "%0" = "" Then BASIC -quit <HForm$Dir>.Choose
-If "<HForm$Mode>" = "Legacy" Then BASIC -quit <HFormLegacy$Dir>.!RunImage
-If "<HForm$Mode>" = "Manager" Then Run <HForm$Dir>.Manager %*0
+Run <HForm$Dir>.!RunImage %*0

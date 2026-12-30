@@ -1,0 +1,58 @@
+# Copyright (c) RISC OS Technologies 2026. All rights reserved.
+# SPDX-License-Identifier: CDDL-1.0
+"""Build the HForm disc backend against the original 4.00 ARM32 export."""
+from pathlib import Path
+import hashlib, os, subprocess, sys
+root = Path(sys.argv[1]).resolve()
+out = Path.cwd()
+tree = root/'ro64-c017dba3a'
+source = tree/'Sources/Apps/HForm/c/disc.c'
+if hashlib.sha256(source.read_bytes()).hexdigest() != '3d1ebe65d8ef4ba3e9e4afbdac97e9e16eb9aae2a1e8c4551c342e45b72e18df':
+    raise ValueError('Expected ARM32 c017dba3a disc.c')
+s = source.read_text()
+def edit(old, new):
+    global s
+    if s.count(old) != 1:
+        raise ValueError(old)
+    s = s.replace(old, new)
+edit('static char io_error[160];', 'static char io_error[160];\n'+Path(__file__).with_name('filecore.inc').read_text())
+edit('while (count) {', '''struct legacy_disc *l=legacy_for(d);
+    if (l) {
+        if (write) {
+            snprintf(io_error,sizeof io_error,"FileCore drive is read-only");
+            return -1;
+        }
+        while (count) {
+            unsigned n=count>65536/d->ss ? 65536/d->ss : count;
+            if (legacy_read(l,lba,n,p)) {
+                snprintf(io_error,sizeof io_error,"Legacy disc read failed");
+                return -1;
+            }
+            count-=n; lba+=n; p+=n*d->ss;
+        }
+        return 0;
+    }
+    while (count) {''')
+edit('d->part_id[i] = hf_find_part_id', 'if (!legacy_for(d)) d->part_id[i] = hf_find_part_id')
+edit('hf_count = 0;', 'hf_count = 0;\n    memset(legacy,0,sizeof legacy);')
+edit('find_boot();', 'scan_legacy();\n    find_boot();')
+edit('const char *hf_release(struct hf_dev *d, unsigned part)\n{',
+     'const char *hf_release(struct hf_dev *d, unsigned part)\n{\n    if (legacy_for(d)) return "FileCore drive is read-only";')
+(out/'disc.c').write_text(s)
+(out/'overlay.mk').write_text('''include Makefile
+$(A64_HF_GEN)/disc.o: '''+str(out)+'''/disc.c | $(A64_APPKIT_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(A64_HF_CFLAGS) -c '''+str(out)+'''/disc.c -o $@
+''')
+window = tree/'Sources/Apps/HForm/c/hfwin.c'
+if hashlib.sha256(window.read_bytes()).hexdigest() != 'dfd7249b2acb83bed2614917b49a708a60cab97092e76ce9258b1b466d51655e':
+    raise ValueError('Expected ARM32 c017dba3a hfwin.c')
+(out/'hfwin.c').write_text(window.read_text().replace('No discs found: BlockDevices has none.', 'No discs found. Connect a drive and click Rescan.'))
+with (out/'overlay.mk').open('a') as mk:
+    mk.write(f"""$(A64_HF_GEN)/hfwin.o: {out}/hfwin.c | $(A64_APPKIT_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(A64_HF_CFLAGS) -c {out}/hfwin.c -o $@
+""")
+env=dict(os.environ,RO64_TREE=str(tree),BUILD_DIR=str(out/'arm32'),TREE_MAKEFILE=str(out/'overlay.mk'),TMPDIR=str(out),PYTHONDONTWRITEBYTECODE='1')
+with (out/'compile.log').open('w') as log:
+    subprocess.run(['/bin/bash',str(root/'build-hform32.sh')],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)

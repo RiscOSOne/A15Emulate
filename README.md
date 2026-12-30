@@ -30,7 +30,7 @@ The default display is 1920 × 1080. Macs with at least 16 GB of memory default 
 
 ## Standard disc with Direct applications
 
-For the dual-interface standard disc, also set `A15_FILECORE_HFORM` to the original FileCore HForm 2.78 directory. Launching HForm offers **FileCore** for legacy ADFS or SCSIFS drives (including USB mass storage), **BlockDevices** for the graphical partition manager, or **Cancel**. The classic formatter uses interactive prompts and only offers filing systems available on that machine. Formatting erases the selected disc.
+The standard disc runs the graphical HForm manager directly. It merges SCSIFS and USB entries with their BlockDevices equivalents by SCSI device ID. Legacy-only ADFS hard discs and SCSIFS discs support inspection and Verify. Changes require a writable BlockDevices driver. To rebuild, run `tools/hform/graphical.py /path/to/UFS32` with Python 3 through Build Desk in an empty build directory using the c017dba3a export. Set `A15_GRAPHICAL_HFORM` to the resulting `arm32/hform/!RunImage,ff8` and use the original kit below.
 
 To include the ARM32 HForm backport, set `A15_HFORM_KIT` to the prepared `!HForm` directory before packaging. Its launcher loads `Modules/BlockDevices,ffa` and `Modules/BDSCSI,ffa`. Include the matching unified Toolbox set in `Tbx32`, including Window 8.14, UnplugTbox, Res32, ProgressBar, SpriteGrid and PartitionBar. The builder checks the kit and adds a PreDesk launcher. Keep `Utilities/!HForm` in place because PreDesk loads its Toolbox modules before desktop applications start.
 

@@ -4,13 +4,11 @@ CDDL-1.0
 HForm on A15Emulate
 ====================
 
-FileCore runs the classic interactive hard disc formatter for ADFS and
-SCSIFS, including USB mass storage registered by SCSISoftUSB. Only filing
-systems present in the running ROM are offered. When only one is present,
-the formatter goes directly to drive selection. Escape cancels selection.
-Formatting destroys data. Check the drive number, model and capacity.
-Never format your boot disc. HostFS is a shared folder, not a raw drive.
+Click the HForm icon on the icon bar. The disc manager lists BlockDevices,
+legacy FileCore ADFS hard discs and SCSIFS discs including USB mass storage.
+Click Rescan after connecting or removing a drive. USB SCSI::0 denotes a
+USB drive also visible as SCSI::0. The two interfaces share a single entry.
 
-BlockDevices opens the graphical partition manager from the icon bar.
-The same USB drive may be accessible through either interface. Close one
-formatter before using the other. Cancel exits without opening either.
+Drives accessible only through legacy interfaces are read-only in this
+build. Inspect their partitions or use Verify. Partition changes require
+a writable BlockDevices driver. HostFS shared folders are not raw discs.
