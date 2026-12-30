@@ -58,17 +58,21 @@ if hashlib.sha256(ui.read_bytes()).hexdigest()!='26a57561900e19d7dabe58e52d739e4
     raise ValueError('Unexpected HForm UI')
 s=ui.read_text()
 edit('static int report(const char *text, int ask)',Path(__file__).with_name('format-ui.inc').read_text()+'\nstatic int report(const char *text, int ask)')
+edit('if (hit.index != sel_dev) {','if (hit.index != sel_dev || sel_part || sel_gap != NO_GAP) {')
+edit('f.device_read_only = d->read_only;', '''if (hf_native(d))
+        return "Select the drive on the left and use Format for whole-disc FileCore. Partition editing needs BlockDevices.";
+    f.device_read_only = d->read_only;''')
 edit('static void rescan(void)\n{','static void rescan(void)\n{\n    ++scan_generation;')
 edit('if (e->read_only)\n\t\t\tbadge','if (hf_native(e)) badge(m->badge,&m->badges,"FileCore",BLUE);\n        else if (e->read_only)\n\t\t\tbadge')
 edit('!ro && part;', '''!ro && part;
         if (hf_native(d))
-            model.enabled[HFW_FORMAT] = !pending && !sel_part && t->scheme==PT_NONE;''')
+            model.enabled[HFW_FORMAT] = !pending && !sel_part && sel_gap==NO_GAP;''')
 edit('ro\n\t\t\t\t ? " Write-protected:', 'hf_native(d) ? " Format creates a whole FileCore disc." : ro\n\t\t\t\t ? " Write-protected:')
 edit('if (sel_part == 0) {\n\t\tif (view_of(d)->scheme == PT_NONE)', '''native_target=0;
     if (hf_native(d)) {
         const char *error=hf_native_check(d);
-        if (error || hfq_count(&queue,HFQ_ALL) || sel_part) {
-            report(error?error:"Finish pending changes first.",0);
+        if (error || hfq_count(&queue,HFQ_ALL) || sel_part || sel_gap!=NO_GAP) {
+            report(error?error:"Select the whole drive on the left and finish pending changes first.",0);
             return;
         }
         native_target=d->id;
@@ -89,14 +93,14 @@ edit('if (sel_part == 0) {\n\t\tif (view_of(d)->scheme == PT_NONE)', '''native_t
         if (view_of(d)->scheme == PT_NONE)''')
 edit('if (d == NULL || sel_part == 0)\n\t\treturn;\n\tread_name(format_id, 6, name, sizeof name);','''if (native_target) {
         if (!d || d->id!=native_target || native_generation!=scan_generation ||
-            !hf_native(d) || sel_part || fc!=3 || hfq_count(&queue,HFQ_ALL)) {
+            !hf_native(d) || sel_part || sel_gap!=NO_GAP || fc!=3 || hfq_count(&queue,HFQ_ALL)) {
             report("Selection changed. Reopen Format.",0);
             return;
         }
         read_name(format_id,6,name,sizeof name);
         char question[244],capacity[24];
         hf_size_text(d->lbas*d->ss,capacity,sizeof capacity);
-        snprintf(question,sizeof question,"Erase ALL data on %s (%s, %s) and format the whole disc as FileCore %s now? This cannot be undone.",d->name,d->model,capacity,name[0]?name:"Disc");
+        snprintf(question,sizeof question,"Erase ALL data on %s (%s, %s)%s and format the whole disc as FileCore %s now? This cannot be undone.",d->name,d->model,capacity,d->t.scheme==PT_MBR?" including the FAT partition":"",name[0]?name:"Disc");
         struct { int number; char text[252]; } warning={0};
         snprintf(warning.text,sizeof warning.text,"%s",question);
         unsigned answer=0;

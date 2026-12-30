@@ -15,8 +15,10 @@ the drive number and capacity before choosing Erase disc. Cancel is
 the default. Formatting replaces the filesystem and destroys its data.
 Do not disconnect the drive until verification completes.
 
-Whole-disc FileCore format requires readable unpartitioned media with
-512-byte sectors and a supported layout up to 256 GiB. HForm refuses
+Select the drive on the left, not a partition. Whole-disc FileCore
+format accepts an unpartitioned drive, or a SCSI/USB drive with one
+primary FAT partition. The FAT partition will be erased. Use readable
+512-byte sectors and a supported size up to 256 GiB. HForm refuses
 the boot filing system. HostFS shared folders have no raw sectors.
 For BlockDevices partition editing, run LoadBD inside !HForm before
 starting HForm. Already registered devices remain available.

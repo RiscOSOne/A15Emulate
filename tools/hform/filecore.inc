@@ -66,6 +66,31 @@ static int legacy_read(struct legacy_disc *l, uint64_t at, unsigned n, void *buf
                  1,addr,buf,bytes,l->record,&left)!=NULL || left!=0;
 }
 
+// Only a whole drive or a single ordinary FAT primary on a raw SCSI
+// device. No extended, hybrid, GPT, overlapping or additional entries.
+static int legacy_layout(const struct hf_dev *d)
+{
+    if (d->table_error) return 0;
+    if (d->t.scheme==PT_NONE) return 1;
+    if (d->t.scheme!=PT_MBR || d->t.slots!=4 || d->t.hybrid) return 0;
+    unsigned count=0;
+    for (unsigned i=0;i<4;i++) {
+        const struct pt_part *p=&d->t.p[i];
+        if (!p->used) {
+            if (d->t.mbr_rec[16*i+4]) return 0;
+            continue;
+        }
+        if (!p->first || p->last<p->first || p->last>=d->lbas ||
+            (p->mbr_active!=0 && p->mbr_active!=128)) return 0;
+        switch (p->mbr_type) {
+        case 1: case 4: case 6: case 11: case 12: case 14: break;
+        default: return 0;
+        }
+        ++count;
+    }
+    return count==1;
+}
+
 static void legacy_add(unsigned drive, unsigned id)
 {
     if (hf_count>=HF_MAX_DEVS || drive>7) return;
@@ -110,7 +135,7 @@ static void legacy_add(unsigned drive, unsigned id)
     snprintf(d->name,sizeof d->name,"%s::%u",adfs?"ADFS":"SCSI",drive);
     snprintf(d->model,sizeof d->model,"%s",adfs?"ADFS FileCore":"SCSIFS / USB");
     read_disc(d);
-    if (ss==512 && blocks>7 && !d->table_error && d->t.scheme==PT_NONE)
+    if (ss==512 && blocks>7 && legacy_layout(d) && (l->raw || d->t.scheme==PT_NONE))
         l->snapshot=!legacy_read(l,0,1,l->identity) &&
                     !legacy_read(l,6,1,l->identity+512);
     hf_devs[hf_count++]=d;
@@ -133,7 +158,7 @@ static void scan_legacy(void)
                 continue;
             }
             if ((inquiry[0]&255)!=0) continue;
-            if (!_swix(SCSIFS_Partitions_SWI,_INR(0,1)|_OUT(2),1,id,&drive)
+            if (!_swix(SCSIFS_Partitions_SWI,_INR(0,2)|_OUT(2),1,id,0,&drive)
                 && drive<8) legacy_add(drive,id);
         }
     }

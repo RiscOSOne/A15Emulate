@@ -7,6 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 #define PT_NONE 0
+#define PT_MBR 1
+struct pt_part {int used; uint64_t first,last; unsigned char mbr_type,mbr_active;};
 #define HF_MAX_DEVS 16
 #define BlockDevice_ConnectionType_USB 3
 #define BlockDevice_InterfaceType_IDE 1
@@ -18,7 +20,7 @@
 #define _IN(a) 0
 #define _OUT(a) 0
 struct hf_dev {
-    struct {int scheme;} t; int table_error; int scsi_id, interface, connection, health, read_only;
+    struct {int scheme,hybrid,slots; unsigned char mbr_rec[64];struct pt_part p[4];} t; int table_error; int scsi_id, interface, connection, health, read_only;
     struct {int kind;} whole; int boot; unsigned id, ss;
     uint64_t lbas;
     char name[24],model[64];
@@ -102,7 +104,15 @@ int main(void) {
     boot=1; assert(hf_native_format(d,"Test")); boot=0;
     locked=1; assert(hf_native_format(d,"Test")); locked=0;
     short_io=1; assert(hf_native_format(d,"Test")); short_io=0;
-    d->t.scheme=1; assert(hf_native_format(d,"Test")); d->t.scheme=0;
+    d->t.scheme=PT_MBR; d->t.slots=4;
+    assert(!legacy_layout(d));
+    d->t.p[0]=(struct pt_part){1,2048,100000,12,0};
+    assert(legacy_layout(d) && hf_native_format(d,"Test"));
+    d->t.p[1]=d->t.p[0];assert(!legacy_layout(d));d->t.p[1].used=0;
+    d->t.p[0].last=d->lbas;assert(!legacy_layout(d));d->t.p[0].last=100000;
+    d->t.p[0].mbr_type=238;assert(!legacy_layout(d));
+    d->t.p[0].mbr_type=5;assert(!legacy_layout(d));
+    d->t.scheme=0; puts("PASS FAT primary and refusal of additional, out-of-bounds, protective and extended entries");
     legacy_for(d)->identity[5]=1; assert(hf_native_format(d,"Test"));
     legacy_for(d)->identity[5]=0; assert(!writes);
     bad=1; assert(hf_native_format(d,"Test") && writes==1); bad=0;

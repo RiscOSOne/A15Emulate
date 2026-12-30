@@ -16,7 +16,7 @@ static int mapped_drive(struct legacy_disc *l)
 {
     if (l->scsi==256) return l->drive>=4 && l->drive<=7;
     unsigned drive=~0u, id=~0u, base=~0u;
-    return !_swix(SCSIFS_Partitions_SWI,_INR(0,1)|_OUT(2),1,l->scsi,&drive)
+    return !_swix(SCSIFS_Partitions_SWI,_INR(0,2)|_OUT(2),1,l->scsi,0,&drive)
         && drive==l->drive
         && !_swix(SCSIFS_Partitions_SWI,_INR(0,1)|_OUTR(1,2),2,drive,&id,&base)
         && id==l->scsi && base==0;
@@ -81,11 +81,18 @@ const char *hf_native_check(struct hf_dev *d)
     struct fcf_shape shape;
     if (!l || d->boot || boot_conflict(l))
         return "Cannot exclude the boot drive.";
-    if (d->t.scheme!=PT_NONE || d->table_error || d->whole.kind==FS_ERROR)
-        return "A readable whole disc without a partition table is required.";
+    if (!legacy_layout(d) || (d->t.scheme!=PT_NONE && !l->raw) || d->whole.kind==FS_ERROR)
+        return "Use an unpartitioned drive or one primary FAT partition on a whole SCSI drive.";
     if (d->ss!=512 || d->lbas>FCF_MAX_SECTORS || fcf_shape(d->lbas,&shape))
         return "FileCore needs 512-byte sectors and a supported size up to 256 GiB.";
     if (!mapped_drive(l)) return "Cannot confirm a whole drive at offset zero.";
+    if (l->raw) {
+        // MODE SENSE(6) header, no block descriptors. Some USB targets
+        // reject this optional command. Never retry a failed write.
+        unsigned char cmd[6]={0x1a,8,0x3f,0,4,0}, hdr[4]={0};
+        if (!scsi_read_only(l->scsi,cmd,6,hdr,4) && hdr[0]>=3 && (hdr[2]&128))
+            return "The SCSI device reports write protection.";
+    }
     if (!l->snapshot) return "Could not identify this medium. Rescan first.";
     return NULL;
 }
