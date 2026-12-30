@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: CDDL-1.0
 """Shared policy for generated HostFS defaults and portable disc archives."""
 from pathlib import Path
+import hashlib
 import re
 import shutil
 import sys
@@ -10,7 +11,28 @@ APP = re.compile(r'!iris(?:ram|[ _-]?2(?:\.\d+)?)?', re.I)
 PIN = re.compile(rb'^\s*(?:X\s+)?Pin\s+[^\r\n]*[.:/]!iris(?:ram|[ _-]?2(?:\.\d+)?)?"?(?=\s|$)', re.I)
 
 
-def excluded(name):
+IRIS1_SHA = '4f0d066722c5d3c1cff313e0e3fbe44c857949ee4cc3c2388f5cacee12f6dfb8'
+
+
+def iris_one(app):
+    image = app/'!RunImage,e1f'
+    return (app.is_dir() and not app.is_symlink() and image.is_file()
+            and (app/'!Run2,feb').is_file() and (app/'!Run,feb').is_file()
+            and not (app/'Runtime').exists()
+            and hashlib.sha256(image.read_bytes()).hexdigest() == IRIS1_SHA)
+
+
+def add_iris_one(root, src):
+    if (root.name != 'HostFS-Default' or root.is_symlink() or (root/'Apps').is_symlink()
+            or not (root/'!Boot').is_dir() or not iris_one(src)
+            or any(p.is_symlink() for p in src.rglob('*'))):
+        raise ValueError('Expected generated bundle and verified Iris 1.40a application')
+    shutil.copytree(src, root/'Apps/!Iris', ignore=shutil.ignore_patterns('.DS_Store','._*'))
+
+
+def excluded(name, allow_one=False):
+    if allow_one and (name == 'HostFS/Apps/!Iris' or name.startswith('HostFS/Apps/!Iris/')):
+        return False
     parts = name.rstrip('/').split('/')
     return any(APP.fullmatch(part) for part in parts) or parts[-1].casefold() in {
         'irisjobs,feb', 'irisjobs'
@@ -31,6 +53,8 @@ def clean_bundle(root):
             raise ValueError(f'Unexpected link in disc seed: {path}')
         if not path.exists():
             continue  # an excluded parent was already removed
+        if path == root/'Apps/!Iris' and iris_one(path):
+            continue
         if excluded(path.name):
             if path.is_dir():
                 shutil.rmtree(path)

@@ -11,7 +11,7 @@ import zipfile
 
 TOOLS = Path(__file__).resolve().parents[1] / 'tools'
 sys.path.insert(0, str(TOOLS))
-from disc_contents import clean_bundle, DIRECT, add_direct
+from disc_contents import clean_bundle, DIRECT, add_direct, iris_one, excluded, add_iris_one
 from desktop_defaults import update, monitor, high_density, align
 import struct
 
@@ -33,6 +33,27 @@ class DiscTest(unittest.TestCase):
             self.assertEqual((root / 'Pinboard,feb').read_bytes(), PIN)
             self.assertFalse((root / 'IrisJobs,feb').exists())
             self.assertEqual(list((root / 'Apps').iterdir()), [root / 'Apps/!IrisTools'])
+
+    def test_legacy_iris(self):
+        with tempfile.TemporaryDirectory() as temp:
+            src = Path(temp)/'!Iris'
+            src.mkdir()
+            for leaf in ('!RunImage,e1f','!Run,feb','!Run2,feb'):
+                (src/leaf).write_bytes(b'legacy')
+            self.assertFalse(iris_one(src))
+            root = Path(temp)/'HostFS-Default'
+            (root/'!Boot').mkdir(parents=True)
+            with patch('disc_contents.IRIS1_SHA',hashlib.sha256(b'legacy').hexdigest()):
+                add_iris_one(root,src)
+                clean_bundle(root)
+                app = root/'Apps/!Iris'
+                self.assertTrue(iris_one(app))
+                self.assertFalse(excluded('HostFS/Apps/!Iris/!RunImage,e1f',True))
+                self.assertTrue(excluded('HostFS/ROdirect/Apps/!Iris/!Run,feb',True))
+                self.assertTrue(excluded('HostFS/Apps/!Iris2/!Run,feb',True))
+                (app/'Runtime').mkdir()
+                clean_bundle(root)
+                self.assertFalse(app.exists())
 
     def test_direct(self):
         with tempfile.TemporaryDirectory() as temp:

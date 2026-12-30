@@ -48,7 +48,7 @@ codesign --verify --deep --strict dist/A15Emulate.app
 open dist/A15Emulate.app
 ```
 
-Use a clean staging folder. The build removes !Iris, its startup settings and desktop pin from the bundle copy. Other seed content is included, so keep personal files out of the seed. Run `bash tools/package-macos.sh` to produce the release archives and checksums in `build/release`. The [Windows ARM64 notes](docs/Windows-ARM64.md) describe a separate experimental target. Run `bash build.sh` for the host regression suites.
+Use a clean staging folder. To include Iris 1.40a, set `A15_IRIS1_APP` to its licensed `!Iris` directory. The builder checks the legacy executable hash and rejects the Iris 2 runtime layout. It removes unrecognised Iris bundles, IrisJobs and old Iris pins from the generated copy. Other seed content is included, so keep personal files out of the seed. Run `bash tools/package-macos.sh` to produce the release archives and checksums in `build/release`. The [Windows ARM64 notes](docs/Windows-ARM64.md) describe a separate experimental target. Run `bash build.sh` for the host regression suites.
 
 ## ROM and licensing
 

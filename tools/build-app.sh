@@ -156,6 +156,16 @@ if [[ -n "${A15_DIRECT_ROOT:-}" || -d "$direct/Apps" ]]; then
 else
     python3 tools/disc_contents.py "$dst_path"
 fi
+if [[ -n "${A15_IRIS1_APP:-}" ]]; then
+    python3 -B - "$dst_path" "$A15_IRIS1_APP" <<'PYTHON'
+from pathlib import Path
+import sys
+from tools.disc_contents import add_iris_one, iris_one
+root, src = map(Path, sys.argv[1:])
+if not iris_one(root/'Apps/!Iris'):
+    add_iris_one(root, src)
+PYTHON
+fi
 python3 tools/desktop_defaults.py "$dst_path"
 echo "  BOOT default !Boot and applications -> bundle"
 cat > "$APP/Contents/Info.plist" <<'PLIST'

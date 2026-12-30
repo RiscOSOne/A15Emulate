@@ -1,7 +1,7 @@
 # Copyright (c) RISC OS Technologies 2026. All rights reserved.
 # SPDX-License-Identifier: CDDL-1.0
 """Stream the clean app seed and verified RISC OS Direct contents into one portable ZIP."""
-from disc_contents import excluded, filtered
+from disc_contents import excluded, filtered, iris_one
 import argparse
 import hashlib
 import json
@@ -105,6 +105,7 @@ def main():
         parser.add_argument(key,type=Path)
     a=parser.parse_args()
     source=Path(__file__).resolve().parent.parent
+    allow_one=iris_one(a.resources/'HostFS-Default/Apps/!Iris')
     target=a.output
     tmp=target.with_suffix('.part')
     check(not target.exists() and not tmp.exists(),'Output already exists')
@@ -118,7 +119,7 @@ def main():
                 if isinstance(p,Path):
                     check(not p.is_symlink() and p.exists(),str(p))
                 directory=isinstance(p,Path) and p.is_dir()
-                if excluded(name):
+                if excluded(name,allow_one):
                     if key:
                         check(digest(p.read_bytes())==key,'Input changed '+name)
                     continue

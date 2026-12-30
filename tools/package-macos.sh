@@ -16,8 +16,9 @@ ditto -c -k --keepParent --norsrc --noextattr "$app" "$out/A15Emulate-macOS-arm6
 python3 -B - "$resources/HostFS-Default" "$out" <<'PY'
 from pathlib import Path
 import sys,zipfile
-from tools.disc_contents import excluded,filtered
+from tools.disc_contents import excluded,filtered,iris_one
 base,out=map(Path,sys.argv[1:])
+allow_one=iris_one(base/'Apps/!Iris')
 with zipfile.ZipFile(out/'A15Emulate-Basic-Disc.zip','w',zipfile.ZIP_DEFLATED) as z:
     for f in sorted(base.rglob('*')):
         if f.is_symlink() or f.name.startswith('._') or f.name=='.DS_Store':
@@ -29,7 +30,7 @@ with zipfile.ZipFile(out/'A15Emulate-Basic-Disc.zip') as z, zipfile.ZipFile(out/
     assert {n[7:] for n in z.namelist() if not n.endswith('/')} == {
         n[len(prefix):] for n in a.namelist() if n.startswith(prefix) and not n.endswith('/')}
     for n in z.namelist():
-        if excluded(n) or (not n.endswith('/') and filtered(n,z.read(n)) != z.read(n)):
+        if excluded(n,allow_one) or (not n.endswith('/') and filtered(n,z.read(n)) != z.read(n)):
             raise RuntimeError('Unexpected browser or shortcut: '+n)
         if not n.endswith('/'):
             assert z.read(n)==a.read('A15Emulate.app/Contents/Resources/HostFS-Default/'+n[7:])
