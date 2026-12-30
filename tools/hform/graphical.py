@@ -62,6 +62,7 @@ edit('if (hit.index != sel_dev) {','if (hit.index != sel_dev || sel_part || sel_
 edit('f.device_read_only = d->read_only;', '''if (hf_native(d))
         return "Select the drive on the left and use Format for whole-disc FileCore. Partition editing needs BlockDevices.";
     f.device_read_only = d->read_only;''')
+edit('case FS_FAT:\t\treturn "FAT32";','case FS_FAT:\t\treturn "FAT";')
 edit('static void rescan(void)\n{','static void rescan(void)\n{\n    ++scan_generation;')
 edit('if (e->read_only)\n\t\t\tbadge','if (hf_native(e)) badge(m->badge,&m->badges,"FileCore",BLUE);\n        else if (e->read_only)\n\t\t\tbadge')
 edit('!ro && part;', '''!ro && part;

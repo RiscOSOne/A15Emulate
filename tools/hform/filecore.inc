@@ -3,7 +3,7 @@
 // ARM32 HForm disc.c overlay. FileCore drive numbers are not BlockDevice IDs.
 struct legacy_disc {
     struct hf_dev *dev;
-    unsigned drive, scsi, raw;
+    unsigned drive, scsi, raw, mapped_capacity;
     unsigned record[16], snapshot;
     unsigned char identity[1024];
 };
@@ -91,7 +91,15 @@ static int legacy_layout(const struct hf_dev *d)
     return count==1;
 }
 
-static void legacy_add(unsigned drive, unsigned id)
+// SCSIFS may already own this target. SCSI_Initialise 2 reports capacity
+// without a raw SCSI_Op claim. Keep reads and writes on the mapped drive.
+static int capacity_matches(const unsigned *info,uint64_t blocks,unsigned ss)
+{
+    return !(info[0]&255) && info[2] && info[2]!=UINT32_MAX &&
+           (uint64_t)info[2]+1==blocks && info[3]==ss;
+}
+
+static void legacy_add(unsigned drive, unsigned id, const unsigned *info)
 {
     if (hf_count>=HF_MAX_DEVS || drive>7) return;
     const int adfs=id==256;
@@ -121,6 +129,7 @@ static void legacy_add(unsigned drive, unsigned id)
         uint64_t size=((uint64_t)l->record[9]<<32)|l->record[4];
         if (size%ss) return;
         blocks=size/ss;
+        if (!adfs && capacity_matches(info,blocks,ss)) l->mapped_capacity=1;
     } else return;
     if (ss<512 || ss>4096 || (ss&(ss-1)) || !blocks || blocks>UINT64_MAX/ss)
         return;
@@ -135,7 +144,7 @@ static void legacy_add(unsigned drive, unsigned id)
     snprintf(d->name,sizeof d->name,"%s::%u",adfs?"ADFS":"SCSI",drive);
     snprintf(d->model,sizeof d->model,"%s",adfs?"ADFS FileCore":"SCSIFS / USB");
     read_disc(d);
-    if (ss==512 && blocks>7 && legacy_layout(d) && (l->raw || d->t.scheme==PT_NONE))
+    if (ss==512 && blocks>7 && legacy_layout(d) && (l->raw || l->mapped_capacity || d->t.scheme==PT_NONE))
         l->snapshot=!legacy_read(l,0,1,l->identity) &&
                     !legacy_read(l,6,1,l->identity+512);
     hf_devs[hf_count++]=d;
@@ -145,7 +154,7 @@ static void scan_legacy(void)
 {
     unsigned fixed=0;
     if (!_swix(0x40242,_OUT(2),&fixed))
-        for (unsigned i=0;i<fixed && i<4;i++) legacy_add(4+i,256);
+        for (unsigned i=0;i<fixed && i<4;i++) legacy_add(4+i,256,NULL);
     unsigned removable=0;
     if (_swix(0x40982,_OUTR(1,2),&removable,&fixed) || (!removable && !fixed)) return;
     // Ask SCSIFS which drive belongs to this bus/target/LUN. Never guess
@@ -159,7 +168,7 @@ static void scan_legacy(void)
             }
             if ((inquiry[0]&255)!=0) continue;
             if (!_swix(SCSIFS_Partitions_SWI,_INR(0,2)|_OUT(2),1,id,0,&drive)
-                && drive<8) legacy_add(drive,id);
+                && drive<8) legacy_add(drive,id,inquiry);
         }
     }
 }

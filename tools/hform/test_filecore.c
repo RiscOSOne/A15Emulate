@@ -32,7 +32,8 @@ static struct hf_dev *hf_devs[HF_MAX_DEVS];
 #define FS_ERROR 19
 typedef struct {int number; char errmess[80];} _kernel_oserror;
 static _kernel_oserror fail={1,"failed"};
-static int writes,bad,short_io,boot,locked;
+static unsigned legacy_record[16]={ [0]=9,[4]=1992294400 };
+static int writes,bad,short_io,boot,locked,capacity_change,offset;
 static unsigned char media[512];
 static _kernel_oserror *_swix(int swi,int mask,...)
 {
@@ -50,7 +51,28 @@ static _kernel_oserror *_swix(int swi,int mask,...)
     case OS_CLI:
         assert(!strcmp(va_arg(a,char *),"-ADFS-%Dismount :4"));
         result=locked;break;
+    case 0x403c1: {
+        assert(va_arg(a,int)==2 && va_arg(a,unsigned)==0);
+        unsigned *info=va_arg(a,unsigned *);
+        info[0]=0; info[2]=3891199+capacity_change; info[3]=512;
+        break;
+    }
+    case SCSIFS_Partitions_SWI: {
+        int reason=va_arg(a,int);
+        assert(va_arg(a,unsigned)==0);
+        if(reason==1) {
+            assert(!va_arg(a,int)); *va_arg(a,unsigned *)=0;
+        } else {
+            assert(reason==2);
+            *va_arg(a,unsigned *)=0; *va_arg(a,unsigned *)=offset;
+        }
+        break;
+    }
     case 0x40242: *va_arg(a,unsigned *)=2; break;
+    case 0x40985: {
+        assert(!strcmp(va_arg(a,char *),":0"));
+        memcpy(va_arg(a,unsigned *),legacy_record,40);break;
+    }
     case 0x40245: {
         const char *name=va_arg(a,char *);
         unsigned *r=va_arg(a,unsigned *);
@@ -86,7 +108,7 @@ static void read_disc(struct hf_dev *d) {
 #include "fcformat.h"
 static unsigned char hf_scratch[65536];
 static unsigned hf_random(void){return 5;}
-int fcf_shape(uint64_t n,struct fcf_shape *s){return n!=16777216;}
+int fcf_shape(uint64_t n,struct fcf_shape *s){return n!=16777216 && n!=3891200;}
 int fcf_format(uint64_t n,const char *name,uint32_t id,int whole,fcf_io io,void *ctx,
     uint8_t *scratch,uint32_t size,struct fcf_shape *out,const char **why){
     assert(whole && size==65536);
@@ -118,6 +140,22 @@ int main(void) {
     bad=1; assert(hf_native_format(d,"Test") && writes==1); bad=0;
     assert(!hf_native_format(d,"Test") && writes==2);
     puts("PASS simulated ADFS write and verify, boot/dismount/short/table/media/compare guards");
+    // Mounted 2 GB FAT16 UDisk. Raw SCSI unavailable, FileCore mapped at zero.
+    struct legacy_disc *l=legacy_for(d);
+    l->drive=l->scsi=l->raw=0;
+    memcpy(l->record,legacy_record,sizeof legacy_record);
+    d->lbas=3891200; d->t.scheme=PT_MBR;
+    d->t.p[0]=(struct pt_part){1,64,3891199,6,0};
+    unsigned info[4]={0,0,3891199,512};
+    assert(hf_native_check(d));
+    l->mapped_capacity=capacity_matches(info,d->lbas,d->ss);
+    assert(l->mapped_capacity && !hf_native_check(d));
+    offset=64; assert(hf_native_check(d)); offset=0;
+    assert(!capacity_matches(info,d->lbas-1,d->ss));
+    assert(!capacity_matches(info,d->lbas,4096));
+    capacity_change=1;
+    assert(hf_native_format(d,"Test") && writes==2);
+    puts("PASS mapped UDisk 3891200 x 512 FAT16 LBA64, shifted mapping and capacity change refused");
     free(hf_devs[0]);
     puts("PASS ADFS 8 GiB, DiscOp64 beyond 4 GiB and absent drive");
 }

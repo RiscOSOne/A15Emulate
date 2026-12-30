@@ -81,8 +81,10 @@ const char *hf_native_check(struct hf_dev *d)
     struct fcf_shape shape;
     if (!l || d->boot || boot_conflict(l))
         return "Cannot exclude the boot drive.";
-    if (!legacy_layout(d) || (d->t.scheme!=PT_NONE && !l->raw) || d->whole.kind==FS_ERROR)
+    if (!legacy_layout(d) || d->whole.kind==FS_ERROR)
         return "Use an unpartitioned drive or one primary FAT partition on a whole SCSI drive.";
+    if (d->t.scheme!=PT_NONE && !l->raw && !l->mapped_capacity)
+        return "Cannot verify the physical capacity of this partitioned disc.";
     if (d->ss!=512 || d->lbas>FCF_MAX_SECTORS || fcf_shape(d->lbas,&shape))
         return "FileCore needs 512-byte sectors and a supported size up to 256 GiB.";
     if (!mapped_drive(l)) return "Cannot confirm a whole drive at offset zero.";
@@ -123,6 +125,12 @@ const char *hf_native_format(struct hf_dev *d,const char *name)
         char spec[3]={':','0'+l->drive,0};
         if (_swix(l->scsi==256?0x40245:0x40985,_INR(0,1),spec,f.rec) ||
             memcmp(l->record,f.rec,40)) return "The drive record changed. Rescan first.";
+    }
+    if (l->mapped_capacity) {
+        unsigned info[32]={0};
+        if (_swix(0x403c1,_INR(0,2),2,l->scsi,info) ||
+            !capacity_matches(info,d->lbas,d->ss))
+            return "SCSI capacity changed. Rescan first.";
     }
     char cmd[40];
     snprintf(cmd,sizeof cmd,"-%s-%%Dismount :%u",l->scsi==256?"ADFS":"SCSI",l->drive);
