@@ -1,0 +1,791 @@
+{
+  "copyright": "Copyright (c) RISC OS Technologies 2026. All rights reserved.",
+  "source_archive": "TitaniumDev.5.31.zip",
+  "source_image_sha256": "5e62fa4af0211500f54465d233c5e515445e60dc15f41c8c4ee296a631dff338",
+  "emulator_donor": "RomSet/coreV7.rom",
+  "emulator_hal": "HAL_CoreV5TE/s/Top (bank-aware)",
+  "emulator_hal_sha256": "8c96994956dda944a599e06e57fbec709a9c9183b68d3f3bccbda506257778ff",
+  "output_sha256": "53a40a509ef72f5696951c33764adf7caf0f47f62dd0d5d5b05f8014820133d5",
+  "stock_kernel_unchanged": true,
+  "virtual_device_modules": [
+    "CoreV5TEGfx",
+    "CoreV5TEIn",
+    "HostFS3",
+    "EtherV7"
+  ],
+  "omitted_board_drivers": [
+    "ADFS",
+    "ADFSFiler",
+    "EtherCPSW",
+    "GC320Video",
+    "Portable",
+    "SATADriver",
+    "SDFS",
+    "SDFSFiler",
+    "SDIODriver",
+    "SharedSound",
+    "SoundDMA"
+  ],
+  "stock_module_addresses_preserved": true,
+  "modules": [
+    {
+      "title": "PCI",
+      "source": "supplied RO5",
+      "offset": 326300,
+      "code_sha256": "75c97ca43fe2df66bde2cdf69ffcd2b4a9be8cf960b7de85be0adaaf651dc593"
+    },
+    {
+      "title": "SharedCLibrary",
+      "source": "supplied RO5",
+      "offset": 334620,
+      "code_sha256": "d2df66f4f2121b4245289aab98c5a47e42f1bc08a6e3c19714acde4ebe80c0ce"
+    },
+    {
+      "title": "FileSwitch",
+      "source": "supplied RO5",
+      "offset": 554076,
+      "code_sha256": "e707614d76604ecf8ccd8522ad2c44d55d0a78c3e13052930569a5065c8986d3"
+    },
+    {
+      "title": "ResourceFS",
+      "source": "supplied RO5",
+      "offset": 607060,
+      "code_sha256": "2636a21060fd443be23250315b22fe1de350651448dfcd531038282925132141"
+    },
+    {
+      "title": "Messages",
+      "source": "supplied RO5",
+      "offset": 610388,
+      "code_sha256": "8b6d45f612da58807112f780f775d19f55d7b5f82a7408c0860e29bc618c9ae6"
+    },
+    {
+      "title": "MessageTrans",
+      "source": "supplied RO5",
+      "offset": 1487900,
+      "code_sha256": "262071fef3391e666cc094ec8535e5bb52ab75163622461274c08504432e7133"
+    },
+    {
+      "title": "TerritoryManager",
+      "source": "supplied RO5",
+      "offset": 1493000,
+      "code_sha256": "e17c484f2d1111dd62333e9c591be72ba6f834cbda748a4bb8a41386d6a52017"
+    },
+    {
+      "title": "UK",
+      "source": "supplied RO5",
+      "offset": 1505272,
+      "code_sha256": "8a3df004d5ba78eef8a7880fabd853134db61888846b7245d8e54702887f76ab"
+    },
+    {
+      "title": "WindowManager",
+      "source": "supplied RO5",
+      "offset": 1512372,
+      "code_sha256": "2d2f09122e3f59eaedc400423f08821008cf347b573158ca44c46a22559b3b89"
+    },
+    {
+      "title": "Desktop",
+      "source": "supplied RO5",
+      "offset": 1645600,
+      "code_sha256": "da15ff4fed75cfb1acf4b6c15c89e792faeeda02ddb61f8f8f3a9d80af0cbffd"
+    },
+    {
+      "title": "TaskManager",
+      "source": "supplied RO5",
+      "offset": 1648776,
+      "code_sha256": "5185934b78e4953382830e286776414bca8e02ffea23f432a1f0fd98e1297ee5"
+    },
+    {
+      "title": "ScreenModes",
+      "source": "supplied RO5",
+      "offset": 1665108,
+      "code_sha256": "2e29e64e713e734e66cb81eb79f903ef289bdccfca70eb0b0f0910945e28a65d"
+    },
+    {
+      "title": "CoreV5TEGfx",
+      "source": "emulator",
+      "offset": 1695204,
+      "code_sha256": "2d92107a15839af1cae951a823ab50b9e2a9122319d1eff4ead4fa1b835c2680"
+    },
+    {
+      "title": "CoreV5TEIn",
+      "source": "emulator",
+      "offset": 1697688,
+      "code_sha256": "9d19c2bfc710c25c6fcaf209449a4e43e58700b071c662f989f7e3ce250fd446"
+    },
+    {
+      "title": "HostFS3",
+      "source": "emulator",
+      "offset": 1698312,
+      "code_sha256": "6390be3007003856da61f75d32f88bec3a74b83e78a6b3c52be702958a6a8fdc"
+    },
+    {
+      "title": "BASIC",
+      "source": "supplied RO5",
+      "offset": 1708212,
+      "code_sha256": "c6125792e87efb1fb9e3c50c1b3971da570cc0151f635269c938a2dd77a45a01"
+    },
+    {
+      "title": "BASIC64",
+      "source": "supplied RO5",
+      "offset": 1779152,
+      "code_sha256": "a5a55e672d3866e8a52b3bc6241c34fa366a7fe214f66d41ae2d75cb129df044"
+    },
+    {
+      "title": "BASICVFP",
+      "source": "supplied RO5",
+      "offset": 1842360,
+      "code_sha256": "82b606dc8620ef462e8671a875b15546b8fa7c5f353e842520419bf3e528e46f"
+    },
+    {
+      "title": "BlendTable",
+      "source": "supplied RO5",
+      "offset": 1908436,
+      "code_sha256": "94a88db8ec07184a878cee3701725edc34073faa231aadfb63b26845abbd5834"
+    },
+    {
+      "title": "BufferManager",
+      "source": "supplied RO5",
+      "offset": 1910220,
+      "code_sha256": "d366dd5623caa34349342ea8687ce8408a8a41891c207a1bdaaab2446df6e046"
+    },
+    {
+      "title": "ColourTrans",
+      "source": "supplied RO5",
+      "offset": 1914932,
+      "code_sha256": "0c2a323e11e9cfda246cd6708fe2ca581098d3e301b112491acee738b4f8f627"
+    },
+    {
+      "title": "Debugger",
+      "source": "supplied RO5",
+      "offset": 1934684,
+      "code_sha256": "298add5f417e1fcc19d87d1e874fc3f063a957ee9b025db9370ee1e7b62f0a5c"
+    },
+    {
+      "title": "DeviceFS",
+      "source": "supplied RO5",
+      "offset": 2009120,
+      "code_sha256": "1a6ed3d060dd5aae93e4ea762ae9970fb21c90a88f4e82c7e184247f5d32ba65"
+    },
+    {
+      "title": "RTSupport",
+      "source": "supplied RO5",
+      "offset": 2021204,
+      "code_sha256": "a0fd1cf5ceaed586841120cca4457ca6e6ecfbae66b3b2d2dc01fcc6eede3340"
+    },
+    {
+      "title": "USBDriver",
+      "source": "supplied RO5",
+      "offset": 2034312,
+      "code_sha256": "589028356fd88a1ae876d0a90bd7c3e037070d1462f61ec2e008e839de2ace1c"
+    },
+    {
+      "title": "XHCIDriver",
+      "source": "supplied RO5",
+      "offset": 2084928,
+      "code_sha256": "e200ce6c01668585fceb37fb03c979cacba473e902addc4267bb8c502b995e20"
+    },
+    {
+      "title": "DisplayManager",
+      "source": "supplied RO5",
+      "offset": 2107508,
+      "code_sha256": "57c99bd195a3d1aab88a5c371db32f9b5b330bdfc260830923611d40431793da"
+    },
+    {
+      "title": "DMAManager",
+      "source": "supplied RO5",
+      "offset": 2116072,
+      "code_sha256": "83475a6361d8e03746626283edc94c56a75eb705b7f695cb57dc62a7c4b4a684"
+    },
+    {
+      "title": "DragASprite",
+      "source": "supplied RO5",
+      "offset": 2128252,
+      "code_sha256": "6dbc3a6dfa994eb6392fac9988c994adfe2ef6a944b2ad0207a9a9d0e0a0f0d7"
+    },
+    {
+      "title": "DragAnObject",
+      "source": "supplied RO5",
+      "offset": 2134260,
+      "code_sha256": "6cd6da9168825eb7cd003e34218ebd7265f92687a7c357adbcb7139a7aba98a2"
+    },
+    {
+      "title": "Draw",
+      "source": "supplied RO5",
+      "offset": 2135576,
+      "code_sha256": "2dacbc9ff800198e9a4a8f853a7d8d659d627e76b6c919eeef24d6093d2fa7e8"
+    },
+    {
+      "title": "BBCEconet",
+      "source": "supplied RO5",
+      "offset": 2146232,
+      "code_sha256": "af53688e0bb2cc9c561934599a0684d4d02eb2ae1f795e4453ef7a7c5db3b025"
+    },
+    {
+      "title": "FileCore",
+      "source": "supplied RO5",
+      "offset": 2148436,
+      "code_sha256": "437f5956549269c1d94749bf238ff1b602afc0e3f663ca30bc41767b3dafcd2b"
+    },
+    {
+      "title": "RamFS",
+      "source": "supplied RO5",
+      "offset": 2277016,
+      "code_sha256": "4d396b4ecf23b24b1d2df4b467af09e7a7d6a73e0a0cb1007ae515a99d1c2c24"
+    },
+    {
+      "title": "Filer",
+      "source": "supplied RO5",
+      "offset": 2279916,
+      "code_sha256": "67969f576793fd1627d284c9b7c789b656741a3e4b54ee8a2e97aec035d31d1d"
+    },
+    {
+      "title": "FilerSWIs",
+      "source": "supplied RO5",
+      "offset": 2317740,
+      "code_sha256": "703e1ebb59bd2215b93fbc7ebcd542122458d204b1217e41ff6cdcca2b81bbdd"
+    },
+    {
+      "title": "FSLock",
+      "source": "supplied RO5",
+      "offset": 2319692,
+      "code_sha256": "32607ad8263964846fd6adb67dc8a533a234248daa6522ce76d083900c27d8fc"
+    },
+    {
+      "title": "FontManager",
+      "source": "supplied RO5",
+      "offset": 2324100,
+      "code_sha256": "ffb949fde71fd1d43b7e257dc617ec854d1367d15eb6e93b8c6d83b61e33b102"
+    },
+    {
+      "title": "FPEmulator",
+      "source": "supplied RO5",
+      "offset": 2392892,
+      "code_sha256": "0f41cc869d54a7be1538a14a2322752bac50fe863111384d1cf8bf591b109268"
+    },
+    {
+      "title": "VFPSupport",
+      "source": "supplied RO5",
+      "offset": 2418948,
+      "code_sha256": "bf54c612e4b028f72a7639b0ddc93206bdd87c7be1824ab80f2a345dfa9a591c"
+    },
+    {
+      "title": "Free",
+      "source": "supplied RO5",
+      "offset": 2464008,
+      "code_sha256": "b8d3d7891dbc83a251965143a380e4da5c562626c607e620f83b7628a5285705"
+    },
+    {
+      "title": "Hourglass",
+      "source": "supplied RO5",
+      "offset": 2469876,
+      "code_sha256": "08cc79ff2feb0b5712e70bc04c34600cee939e7856a189b9fc979ff5f258fc27"
+    },
+    {
+      "title": "IIC",
+      "source": "supplied RO5",
+      "offset": 2472488,
+      "code_sha256": "e1b62db514cce7ef9e90291663fa6f5ce26a383e44bffef49fffd74adfa6ea24"
+    },
+    {
+      "title": "International",
+      "source": "supplied RO5",
+      "offset": 2473520,
+      "code_sha256": "ce6bb467dacdc1e93cc7c9a7eeff6de8e3fe430914b0d2ebd90c530a5f228c32"
+    },
+    {
+      "title": "InternationalKeyboard",
+      "source": "supplied RO5",
+      "offset": 2498840,
+      "code_sha256": "340a41197484855d893725e3e30716d989f604319e9b3e7e6ff1126ae8e2bcda"
+    },
+    {
+      "title": "InverseTable",
+      "source": "supplied RO5",
+      "offset": 2579508,
+      "code_sha256": "f28a83e2bcdb8742ebc4453ffb330661e6353e693c727a680d47272fc722a5ee"
+    },
+    {
+      "title": "NetFS",
+      "source": "supplied RO5",
+      "offset": 2582324,
+      "code_sha256": "9e4bdda5ce02e412f23517308b782b9c31203c427cfe6a7939420fb13e06e97b"
+    },
+    {
+      "title": "NetFiler",
+      "source": "supplied RO5",
+      "offset": 2607220,
+      "code_sha256": "6113d7bf1cc178e614dfbce92714479ba2f052345c6505b835f57329190c3b76"
+    },
+    {
+      "title": "NetPrint",
+      "source": "supplied RO5",
+      "offset": 2616124,
+      "code_sha256": "f7a588e162cf9d57f0bee26badd1359cd01218713b329aa833663bf95bf6345a"
+    },
+    {
+      "title": "NetStatus",
+      "source": "supplied RO5",
+      "offset": 2624352,
+      "code_sha256": "d059a22b528bd116248d24cb69d11be092b8dcc414b41c33f1fb4fbd7e493e89"
+    },
+    {
+      "title": "Obey",
+      "source": "supplied RO5",
+      "offset": 2625172,
+      "code_sha256": "bf2ca376c4e3665c8a6fc4ccfd370df554aacbfc56bec56df6a910aaf7f8893a"
+    },
+    {
+      "title": "Pinboard",
+      "source": "supplied RO5",
+      "offset": 2627640,
+      "code_sha256": "15c5edfaa424e7ce285e5f819782bd67d22fd4009dbb03a6788c24b5a2a53bd1"
+    },
+    {
+      "title": "PipeFS",
+      "source": "supplied RO5",
+      "offset": 2650988,
+      "code_sha256": "13b7abda95ef6384f666cabf15a1d27f9669e1933b7816c1bc950bb0f95e07df"
+    },
+    {
+      "title": "RAMFSFiler",
+      "source": "supplied RO5",
+      "offset": 2656052,
+      "code_sha256": "a8a0f83702920c7758dc989b07a1af7fce0b2b4c3fabbfb5d96db7f13e187459"
+    },
+    {
+      "title": "ResourceFiler",
+      "source": "supplied RO5",
+      "offset": 2659836,
+      "code_sha256": "3fbbe0ece5983a9c09e06c1bc4c8a65324094e43d30606fa31ed8c1bec98c9cc"
+    },
+    {
+      "title": "ROMFonts",
+      "source": "supplied RO5",
+      "offset": 2661824,
+      "code_sha256": "841c9344a15ab7b7e2def2ee2979e101f31e2d534b267845c5574762cc48d2a7"
+    },
+    {
+      "title": "RTC",
+      "source": "supplied RO5",
+      "offset": 2998848,
+      "code_sha256": "94217401845f265c9227c1de5dd215c3bf5da0cfcfb5143c754614af67363f9c"
+    },
+    {
+      "title": "ScreenBlanker",
+      "source": "supplied RO5",
+      "offset": 3003688,
+      "code_sha256": "ad823ee1fa1a626d7e74e0ddce6b2a39942cb8386b53c9158c916a42e4083508"
+    },
+    {
+      "title": "ScrSaver",
+      "source": "supplied RO5",
+      "offset": 3005984,
+      "code_sha256": "bd13a81b19a4dd9e8664356e51299bd4f8df06378097e6fd2889a75651fb1c32"
+    },
+    {
+      "title": "Serial",
+      "source": "supplied RO5",
+      "offset": 3008316,
+      "code_sha256": "c2602d00ba849b0e68fdc2aee911326f8bcd7f6af6c67e8627fe942414626092"
+    },
+    {
+      "title": "SerialDeviceSupport",
+      "source": "supplied RO5",
+      "offset": 3015384,
+      "code_sha256": "4fe451d7e4a9bfc2af097faa17beb96e3daa8ff8f4e787e221453cd33c12401a"
+    },
+    {
+      "title": "SerialMouse",
+      "source": "supplied RO5",
+      "offset": 3017136,
+      "code_sha256": "14f7e55d324acc56c3665c3be786062363bbe7bd3a0dbf4c5232916831d4b7e4"
+    },
+    {
+      "title": "ShellCLI",
+      "source": "supplied RO5",
+      "offset": 3018804,
+      "code_sha256": "5ffb57b82256f05c3f0f8f223fb559ee0393d51ec9df100dc42b979581d2a063"
+    },
+    {
+      "title": "SoundControl",
+      "source": "supplied RO5",
+      "offset": 3032812,
+      "code_sha256": "c5cc99e78b668515d580809e200495600c05ac16f1ef6e3bbc93513eb7eb437a"
+    },
+    {
+      "title": "SoundChannels",
+      "source": "supplied RO5",
+      "offset": 3038696,
+      "code_sha256": "a8aa74c4a86a87bfde7bcc4bcccdbc4a5d3525e81399eebfe23085ff87bbd4ba"
+    },
+    {
+      "title": "SoundScheduler",
+      "source": "supplied RO5",
+      "offset": 3044852,
+      "code_sha256": "a0115974879a1de9eeb2beae879a604ba1108560fd2f26f8d46b2eb56080415d"
+    },
+    {
+      "title": "SpriteExtend",
+      "source": "supplied RO5",
+      "offset": 3047460,
+      "code_sha256": "9bf84cf0391da42e94a10a7e201678bcd6cbfa46a470c6eb90e42601417b8a38"
+    },
+    {
+      "title": "SpriteUtils",
+      "source": "supplied RO5",
+      "offset": 3197244,
+      "code_sha256": "a8c303aa96afb83e2a1766d04fd56ae81883f9c96993b2957865607961f0f79a"
+    },
+    {
+      "title": "Squash",
+      "source": "supplied RO5",
+      "offset": 3198764,
+      "code_sha256": "56d9471f0cd3e3384a2e2ae6173007793b1c149ea4712ace3d4a018f081c2f9f"
+    },
+    {
+      "title": "SuperSample",
+      "source": "supplied RO5",
+      "offset": 3206056,
+      "code_sha256": "89b95fad59088883f78b80180e5d75140ab7766dd5f9950af4cf1413bc108b69"
+    },
+    {
+      "title": "SystemDevices",
+      "source": "supplied RO5",
+      "offset": 3208392,
+      "code_sha256": "588c7922c887a9e1c8eed5e07e2e9e3b11f85703c6285cdba1b033bfc7924cdf"
+    },
+    {
+      "title": "TaskWindow",
+      "source": "supplied RO5",
+      "offset": 3212628,
+      "code_sha256": "14e3abd89e99d841a23967471c46cfe12f746a52e91c0ba9149dc91cd5c1f5a1"
+    },
+    {
+      "title": "WindowUtils",
+      "source": "supplied RO5",
+      "offset": 3222572,
+      "code_sha256": "fde8949c2b126f9827ea5bbc0ed5d834418fc252d0bcb0833d3515bef2fd10f8"
+    },
+    {
+      "title": "FilterManager",
+      "source": "supplied RO5",
+      "offset": 3222676,
+      "code_sha256": "9b617166ca0ede8fc1f2b4c2c0e2b3d2e18e2b4788943ede447dd680f8bf97b7"
+    },
+    {
+      "title": "WaveSynth",
+      "source": "supplied RO5",
+      "offset": 3227696,
+      "code_sha256": "73b0ddd3b0e8826fec481f7f7185f9ba4885e30b058b3917d44287b13da99745"
+    },
+    {
+      "title": "StringLib",
+      "source": "supplied RO5",
+      "offset": 3230600,
+      "code_sha256": "1b86f86c916ead15857cb73445a88267984a191cce2cae65cafb6c1484cf4817"
+    },
+    {
+      "title": "Percussion",
+      "source": "supplied RO5",
+      "offset": 3233568,
+      "code_sha256": "4440c0e6283127b04a7ef8b1f14afade978b57c6a49e74565954bdd77b23c71b"
+    },
+    {
+      "title": "Filer_Action",
+      "source": "supplied RO5",
+      "offset": 3243412,
+      "code_sha256": "8feced60ba2e5a06ada76c75a3d25f1f42a80b52a8085f0d4692af6381e59421"
+    },
+    {
+      "title": "DOSFS",
+      "source": "supplied RO5",
+      "offset": 3273192,
+      "code_sha256": "46d80a936061327015e5db8930395fc21c44a8ff319172718c4e5b19d61e86d3"
+    },
+    {
+      "title": "SCSIDriver",
+      "source": "supplied RO5",
+      "offset": 3316824,
+      "code_sha256": "4b0fd91ef7764205bb9cf3adfa95e785ee0826695eb09a136860c0f106f2ffbd"
+    },
+    {
+      "title": "SCSISoftUSB",
+      "source": "supplied RO5",
+      "offset": 3330808,
+      "code_sha256": "db96804d310de6252ab62b95efb1949bdd72e10b27a7cb958a3ed2541824dda1"
+    },
+    {
+      "title": "SCSIFS",
+      "source": "supplied RO5",
+      "offset": 3345408,
+      "code_sha256": "c11d81a7dd3467f78bce81999385c15d5a595054a0c498a90ba39ae84e60c8c9"
+    },
+    {
+      "title": "SCSIFiler",
+      "source": "supplied RO5",
+      "offset": 3351564,
+      "code_sha256": "c4d8cbc76347641967b65d92cd0982a9c403d1a6c981594941005dace851f57f"
+    },
+    {
+      "title": "ColourPicker",
+      "source": "supplied RO5",
+      "offset": 3451572,
+      "code_sha256": "cbcf0a3cf91a4e5d26b0ec822b0da31edc92817ee4dfea51fcc98039440b3b5d"
+    },
+    {
+      "title": "DrawFile",
+      "source": "supplied RO5",
+      "offset": 3508872,
+      "code_sha256": "2c8b3fd4bc9b96d8e644f0d6edc9ef944fb7dc7e8fddf811640ed010693f7c86"
+    },
+    {
+      "title": "BootCommands",
+      "source": "supplied RO5",
+      "offset": 3532300,
+      "code_sha256": "2f68d95f0f49b7dccbb2bb406ea46bd388b2991fbc3e4d0ac724fa04cb522034"
+    },
+    {
+      "title": "WindowScroll",
+      "source": "supplied RO5",
+      "offset": 3544040,
+      "code_sha256": "de7b72db4614b9211f555aa4a00b4e3d4bf01d8bdcd2a2fa57c0db2a53a74b92"
+    },
+    {
+      "title": "MbufManager",
+      "source": "supplied RO5",
+      "offset": 3552256,
+      "code_sha256": "9533587872c2a9312ffdef28af1d9e1e25517c8e1c1617c5eed5737cd4b8cdea"
+    },
+    {
+      "title": "Internet",
+      "source": "supplied RO5",
+      "offset": 3562252,
+      "code_sha256": "0218f1653cd55d58f99a570b128542556deb23a7eceed8f0fbdf62edd53a0435"
+    },
+    {
+      "title": "Resolver",
+      "source": "supplied RO5",
+      "offset": 3697000,
+      "code_sha256": "e90ee14f35db9ddf71b77ceb255d4a888a96123478adc834d41d2d4d2b56530e"
+    },
+    {
+      "title": "Net",
+      "source": "supplied RO5",
+      "offset": 3714068,
+      "code_sha256": "0cc3006694f05264f1573b505e03d0ff0786600f0ce5b2900bcf07fdb2309a95"
+    },
+    {
+      "title": "BootNet",
+      "source": "supplied RO5",
+      "offset": 3741108,
+      "code_sha256": "dc66b2b6d9ee0a91649a746554727f0780d3967d494f6afdac069cf3bcd958f2"
+    },
+    {
+      "title": "Freeway",
+      "source": "supplied RO5",
+      "offset": 3742168,
+      "code_sha256": "1f69c7804cdafd9fcb21a015b4b106bbe64c11e0cf36dc4c564baedf4f79193b"
+    },
+    {
+      "title": "ShareFS",
+      "source": "supplied RO5",
+      "offset": 3758628,
+      "code_sha256": "7fe8c9af9c9960082bba83d4bf42e6beb9e7d044df56fa02f0849419b5652253"
+    },
+    {
+      "title": "MimeMap",
+      "source": "supplied RO5",
+      "offset": 3821620,
+      "code_sha256": "6fb00fd23312d67185365f2d1a2af8bafbd9df12f810767d2ea697dd4210c16b"
+    },
+    {
+      "title": "EtherV7",
+      "source": "emulator",
+      "offset": 3826644,
+      "code_sha256": "8aba60caa05353d3ae6a47e92df3e1777f9bd495d9043eac462e7b7c953254b3"
+    },
+    {
+      "title": "DHCP",
+      "source": "supplied RO5",
+      "offset": 3853208,
+      "code_sha256": "6f267df4afa2f246680180e3f88949cfb1e4ffd643f8d6ce6177e49605b70ee2"
+    },
+    {
+      "title": "!Edit",
+      "source": "supplied RO5",
+      "offset": 3872824,
+      "code_sha256": "d9c8bbfb16676a8bdd818b309a67622555f466c42c27d8c1f07a78d76fc397a6"
+    },
+    {
+      "title": "!Draw",
+      "source": "supplied RO5",
+      "offset": 3885368,
+      "code_sha256": "509f2e67fe2fcf40b4b5cbf189909e7f63b4ba865506bc22a963f36e261990a6"
+    },
+    {
+      "title": "!Paint",
+      "source": "supplied RO5",
+      "offset": 4059008,
+      "code_sha256": "273d994432a5c15201524742fd967c8e778e347e418cc63eb0d8dc89f4370fdc"
+    },
+    {
+      "title": "!Alarm",
+      "source": "supplied RO5",
+      "offset": 4226872,
+      "code_sha256": "5574d5755d775ba4ad1c6d80dc60b5d9ac69806aa3f6b92610ae32d3f380868e"
+    },
+    {
+      "title": "!Chars",
+      "source": "supplied RO5",
+      "offset": 4227692,
+      "code_sha256": "8f265f1e32cd8b32bb470d881df58fbe171a312b9288ceb70a3a9a655c1d83f6"
+    },
+    {
+      "title": "!Help",
+      "source": "supplied RO5",
+      "offset": 4232832,
+      "code_sha256": "f9f757d77c33af2aed9b05663f216fdb5c751966d9aca8fcfe7bcd6a8dc8d92b"
+    },
+    {
+      "title": "Toolbox",
+      "source": "supplied RO5",
+      "offset": 4250140,
+      "code_sha256": "8bc22861382f88d6498505e83d93a3f581d17d9b627b4bc9de258af7aabce626"
+    },
+    {
+      "title": "Window",
+      "source": "supplied RO5",
+      "offset": 4269512,
+      "code_sha256": "503ad40422d572861bd02c622947a3dbe6f2554fbca5701814121826b69ceaa9"
+    },
+    {
+      "title": "ToolAction",
+      "source": "supplied RO5",
+      "offset": 4327232,
+      "code_sha256": "3acca097f21f1bb80953b8562fbb590f1a314dd18f4a433697ff568c5d90f727"
+    },
+    {
+      "title": "Menu",
+      "source": "supplied RO5",
+      "offset": 4333888,
+      "code_sha256": "77b41702503104c50b9c7cb61c5256dcea02f9c65341146ede01fbce24ce3c81"
+    },
+    {
+      "title": "Iconbar",
+      "source": "supplied RO5",
+      "offset": 4350728,
+      "code_sha256": "a847d1198387520ee8d9d0f6dddf3e8d97356d30d388bad1a08717cc8ee7d557"
+    },
+    {
+      "title": "ColourDbox",
+      "source": "supplied RO5",
+      "offset": 4361184,
+      "code_sha256": "331541ccf6b53ef4798f2f51462ba89955459fbc1aa3ef5f418a400b14f6cbe7"
+    },
+    {
+      "title": "ColourMenu",
+      "source": "supplied RO5",
+      "offset": 4374116,
+      "code_sha256": "5fdc63d6628d27247596912949474aff96f86b3d0dfca640aaab7920d24b46e8"
+    },
+    {
+      "title": "DCS",
+      "source": "supplied RO5",
+      "offset": 4385580,
+      "code_sha256": "15234f758f972d2851cf3d3d1634a28ce41d5286bdc2ee8ed87c7c27e1c9fcfb"
+    },
+    {
+      "title": "FileInfo",
+      "source": "supplied RO5",
+      "offset": 4394544,
+      "code_sha256": "72a23cb46981118d226cdad846a9b9cde7b5f8da527be872529b7c8eca0a960b"
+    },
+    {
+      "title": "FontDbox",
+      "source": "supplied RO5",
+      "offset": 4405576,
+      "code_sha256": "4fa768237237ffd4898ed57e508f9dd2ac070f579d75ca92626d4068bb53aaee"
+    },
+    {
+      "title": "FontMenu",
+      "source": "supplied RO5",
+      "offset": 4421288,
+      "code_sha256": "f0f24c857dc720cd2178a1879422fa4a1a2962b842773d7a5c0ca3c773066e70"
+    },
+    {
+      "title": "PrintDbox",
+      "source": "supplied RO5",
+      "offset": 4431544,
+      "code_sha256": "ac042d1225ad115e87168b71d5512602c831d0cc7affcecc621769217db7a924"
+    },
+    {
+      "title": "ProgInfo",
+      "source": "supplied RO5",
+      "offset": 4447128,
+      "code_sha256": "e8b0686978c0191b721b34f44bf3c717276cf70aa6ebbbb1c6d96cfc4176ef5d"
+    },
+    {
+      "title": "SaveAs",
+      "source": "supplied RO5",
+      "offset": 4459628,
+      "code_sha256": "5472e118dc551b0f42f54f5a908369c5f24b69b7e8fd4fdb8b32257ebfc94d41"
+    },
+    {
+      "title": "Scale",
+      "source": "supplied RO5",
+      "offset": 4474272,
+      "code_sha256": "fa508af7ba2b215eab20d426dff19eae0fcd963e63e697bd00098eecac00148e"
+    },
+    {
+      "title": "TextGadgets",
+      "source": "supplied RO5",
+      "offset": 4484140,
+      "code_sha256": "1f7f98fa12870c3580603313fce306cecbf829ecff5328c1682bde1e1dbbb059"
+    },
+    {
+      "title": "CDFSDriver",
+      "source": "supplied RO5",
+      "offset": 4526164,
+      "code_sha256": "84144212f41d3482e3508c363e024ac2ef009f52126f5fd3599f85f48bfd7a77"
+    },
+    {
+      "title": "CDFSSoftATAPI",
+      "source": "supplied RO5",
+      "offset": 4531376,
+      "code_sha256": "0b25e343346ad7789ff68fe5692ef322e26027020ce532aaa398b793f8de35da"
+    },
+    {
+      "title": "CDFSSoftSCSI",
+      "source": "supplied RO5",
+      "offset": 4538280,
+      "code_sha256": "5bcb5ff91c27a0bf52e3bcd31f010eae01ebd97fc9f6789dd613c326d64a79db"
+    },
+    {
+      "title": "CDFS",
+      "source": "supplied RO5",
+      "offset": 4547832,
+      "code_sha256": "b1ae5775388b98f12cca4076ed109301ddd9fa8fcaf0093e3b8755468361f7a8"
+    },
+    {
+      "title": "CDFSFiler",
+      "source": "supplied RO5",
+      "offset": 4564492,
+      "code_sha256": "f17659df225efae624dad3310073ad761f341447f4184e92e8a369c58a7dd20a"
+    },
+    {
+      "title": "UnSqueezeAIF",
+      "source": "supplied RO5",
+      "offset": 4575912,
+      "code_sha256": "dbe62634fafcc8c61359c763099539592297ed3a97e9f7d1e9addf031e4fa192"
+    }
+  ],
+  "banks_mib": [
+    2048,
+    1632,
+    240,
+    15,
+    14,
+    47
+  ],
+  "board_reserved_mib": 100
+}

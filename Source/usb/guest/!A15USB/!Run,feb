@@ -1,0 +1,4 @@
+| Copyright (c) RISC OS Technologies 2026. All rights reserved.
+| SPDX-License-Identifier: CDDL-1.0
+WimpSlot -min 128K -max 128K
+Run <Obey$Dir>.!RunImage

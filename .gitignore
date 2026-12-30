@@ -1,0 +1,11 @@
+# Copyright (c) RISC OS Technologies 2026. All rights reserved.
+# SPDX-License-Identifier: CDDL-1.0
+/build/
+/dist/
+.DS_Store
+._*
+/RomSet/*.rom
+/Source/usb/guest/*.o
+/Source/usb/guest/A15USB,ffa
+/Source/usb/guest/!A15USB/!RunImage,ff8
+__pycache__/

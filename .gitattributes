@@ -1,0 +1,8 @@
+# Copyright (c) RISC OS Technologies 2026. All rights reserved.
+# SPDX-License-Identifier: CDDL-1.0
+# Keep RISC OS Obey files and tokenised BASIC programs byte-exact.
+*,feb -text -whitespace
+*,ffb binary
+*,ff8 binary
+*,ffd binary
+*,ff9 binary
