@@ -68,12 +68,18 @@ echo "  OBJC tools/viewer.mm"
 $CXX $CXXFLAGS -fobjc-arc ${usb[@]+"${usb[@]}"} -c tools/viewer.mm -o "$OUT/viewer.o"
 echo "  LINK build/viewer"
 $CXX $CXXFLAGS ${usbLib[@]+"${usbLib[@]}"} -o "build/viewer" "$OUT/viewer.o" "$OUT/corev5te_metal.o" $CORE \
-    -framework Cocoa -framework QuartzCore -framework Metal -framework VideoToolbox -framework CoreVideo -framework CoreMedia
+    -framework Security -framework IOKit -framework DiskArbitration -framework Cocoa -framework QuartzCore -framework Metal -framework VideoToolbox -framework CoreVideo -framework CoreMedia
 # The bare build/viewer binary needs the allow-jit entitlement too (not just the
 # .app bundle), or `./build/viewer --jit` dies when the JIT maps MAP_JIT memory.
 codesign --force --sign - --entitlements jit.entitlements "build/viewer" 2>/dev/null \
     || echo "  WARN codesign failed for build/viewer - run without --jit"
 
+if [ -n "${usbLib[0]:-}" ]; then
+    "$CXX" -std=c++17 -O2 -I"$root/include/libusb-1.0" Source/usb/mac_helper.cpp \
+        "$root/lib/libusb-1.0.a" -framework IOKit -framework CoreFoundation \
+        -framework Security -framework DiskArbitration -o build/A15USBStorage
+    codesign --force --sign - --options runtime build/A15USBStorage
+fi
 if "$viewer_only"; then
     codesign --verify --strict build/viewer
     echo "  Rebuilt build/viewer without touching the bundle or HostFS"
@@ -120,6 +126,7 @@ case "$src_path/" in "$dst_path/"*) echo "Overlapping HostFS paths" >&2; exit 1;
 case "$dst_path/" in "$src_path/"*) echo "Overlapping HostFS paths" >&2; exit 1;; esac
 /usr/bin/rsync -a --checksum --delete "$src_path/" "$dst_path/"
 if [ -n "${usbLib[0]:-}" ]; then
+    cp build/A15USBStorage "$APP/Contents/MacOS/"
     bash Source/usb/guest/hcd.sh
     bash Source/usb/guest/build.sh
     boot='!Boot/Choices'

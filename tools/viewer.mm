@@ -266,12 +266,6 @@ struct EmuThread {
         _shape.clear();
     } else {
         double scale = (double)_layout.scaled_w / _host_w;
-        if (self.retinaDesktop && _host_w == 3840 && _host_h == 2160) {
-            unsigned cap = 0;
-            for (size_t j=3; j<pixels.size() && !cap; j+=4*w)
-                for (unsigned k=0;k<w;k++) cap += pixels[j+4*k]!=0;
-            if (cap >= 6) scale *= 1.5;
-        }
         int hx = _hotX, hy = _hotY;
         if (w != _shapeWidth || pixels != _shape) hx = hy = 0;
         // Learn the sprite origin only after the guest has caught up.
@@ -286,6 +280,7 @@ struct EmuThread {
             if (!rep) return;
             memcpy(rep.bitmapData, pixels.data(), pixels.size());
             NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(w*scale,h*scale)];
+            rep.size = image.size;
             [image addRepresentation:rep];
             _guestCursor = [[NSCursor alloc] initWithImage:image hotSpot:NSMakePoint(hx*scale,hy*scale)];
             _hotX=hx; _hotY=hy; _shapeWidth=w; _shape=pixels; _cursorScale=scale;
@@ -920,14 +915,14 @@ static bool tascii_to_key(char c, TAsciiKey &out)
         a15usb::bridge().tick([](const char *label){
             NSAlert *dialog=[NSAlert new];
             dialog.messageText=@"Where should this USB device connect?";
-            dialog.informativeText=[NSString stringWithFormat:@"%s\nChoose Host to keep using it in macOS. A15 requires a compatible guest driver.",label];
+            dialog.informativeText=[NSString stringWithFormat:@"%s\nChoose Host to keep using it in macOS. A15 will unmount an eligible removable USB drive and ask macOS for exclusive access. Save your work first.",label];
             [dialog addButtonWithTitle:@"Host"];
             [dialog addButtonWithTitle:@"A15"];
             return [dialog runModal]==NSAlertSecondButtonReturn;
         },[](const char *why){
             NSAlert *dialog=[NSAlert new];
             dialog.messageText=@"USB device unavailable to A15";
-            dialog.informativeText=[NSString stringWithFormat:@"Check host drivers and device access. No host driver was detached. (%s)",why];
+            dialog.informativeText=[NSString stringWithFormat:@"Close files on the drive and allow USB access when macOS asks. Only single-interface removable USB mass storage can be taken from a Mac driver. (%s)",why];
             [dialog runModal];
         });
 #endif

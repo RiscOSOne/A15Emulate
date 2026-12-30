@@ -8,6 +8,9 @@
 #endif
 #include <cstdio>
 #include <libusb.h>
+#ifdef __APPLE__
+#include "mac_client.h"
+#endif
 #include <chrono>
 #include <string>
 namespace a15usb {
@@ -19,6 +22,9 @@ struct Session {
     std::vector<int> claimed;
     std::map<unsigned,int> endpoints;
     U identity=0, speed=0, configValue=0;
+#ifdef __APPLE__
+    MacClient helper;
+#endif
     ~Session(){
         if(!handle)return;
         for(int n:claimed)libusb_release_interface(handle,n);
@@ -38,14 +44,25 @@ struct Session {
         if(!raw->bNumInterfaces)return LIBUSB_ERROR_NOT_SUPPORTED;
         rc=libusb_open(dev,&handle);
         if(rc<0)return rc;
-        // Never eject volumes or detach a kernel driver. Claim the entire
-        // active configuration or release everything on failure.
+        // Only the explicitly selected removable Mac disk can be captured.
         for(unsigned i=0;i<raw->bNumInterfaces;i++){
             const auto& iface=raw->interface[i];
             if(!iface.num_altsetting)return LIBUSB_ERROR_NOT_SUPPORTED;
             auto& a=iface.altsetting[0];
             if(a.bInterfaceClass==LIBUSB_CLASS_HUB || a.bAlternateSetting)return LIBUSB_ERROR_NOT_SUPPORTED;
-            if(libusb_kernel_driver_active(handle,a.bInterfaceNumber)==1)return LIBUSB_ERROR_BUSY;
+            if(libusb_kernel_driver_active(handle,a.bInterfaceNumber)==1){
+#ifdef __APPLE__
+                if(raw->bNumInterfaces!=1 || a.bInterfaceClass!=LIBUSB_CLASS_MASS_STORAGE ||
+                   a.bInterfaceProtocol!=0x50)return LIBUSB_ERROR_BUSY;
+                rc=helper.open(dev);
+                if(rc<0)return rc;
+                for(unsigned j=0;j<a.bNumEndpoints;j++)
+                    endpoints[a.endpoint[j].bEndpointAddress]=a.endpoint[j].bmAttributes&3;
+                return 0;
+#else
+                return LIBUSB_ERROR_BUSY;
+#endif
+            }
             rc=libusb_claim_interface(handle,a.bInterfaceNumber);
             if(rc<0)return rc;
             claimed.push_back(a.bInterfaceNumber);
@@ -139,6 +156,10 @@ inline bool service(corev5te::ARM& c){
     if(hcd && id==0xffffffff)session=&mock;
 #endif
     if(!session)return finish(LIBUSB_ERROR_NO_DEVICE);
+#ifdef __APPLE__
+    if(hcd && op==5 && session->helper.channel && session->endpoints.count(c.reg(3)))
+        return finish(session->helper.request(5,c.reg(3),nullptr,0,0,500));
+#endif
     if(hcd && op==5 && session->endpoints.count(c.reg(3)) && session->handle)
         return finish(libusb_clear_halt(session->handle,c.reg(3)));
     if(op==3&&!hcd){b.active.erase(i);return finish(0);}
@@ -166,6 +187,12 @@ inline bool service(corev5te::ARM& c){
     }
     U timeout=std::clamp<U>(c.reg(7),1,500);
     int count=0,rc=0;
+#ifdef __APPLE__
+    if(s.helper.channel){
+        count=s.helper.request(op,ep,data.data(),n,arg,timeout);
+        if(count<0)return finish(count);
+    }else
+#endif
     if(op==1){
         #ifdef A15_USB_TEST
         if(&s==&mock){

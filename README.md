@@ -14,6 +14,12 @@ These full desktop captures show the standard disc with separately supplied appl
 
 [![The RISC OS Apps folder with Fireworkz, NetSurf, PipeDream and other Direct applications](docs/screenshots/direct-apps.png)](docs/screenshots/direct-apps.png)
 
+## USB drives on macOS
+
+Plug the drive in after A15Emulate starts. **Host** leaves it in Finder. **A15** requests exclusive use. Close open files first. For a removable USB drive already claimed by macOS, the experimental storage helper asks for administrator approval and requests a normal unmount. Cancelling leaves the drive with macOS. Select **Machine → Return USB Devices to Host** after dismounting in RISC OS.
+
+The helper accepts a single mass-storage interface using USB bulk-only transport. Fixed disks, hubs and composite devices are excluded from driver capture. The guest needs a suitable RISC OS driver. Physical disk mounting still requires validation on the target Mac.
+
 ## First launch
 
 1. Extract the Mac ZIP and move A15Emulate.app to Applications. The app includes the ROM, default CMOS and Basic Disc. This preview is signed locally for the JIT and is not notarised.
